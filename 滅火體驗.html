@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>滅火器體驗</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #07090b; color: #f2f0ea; overflow: hidden;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif; }
+  #stage { position: fixed; inset: 0; margin: auto; width: min(100vw, 177.778vh); height: min(100vh, 56.25vw);
+    container-type: size; overflow: hidden; user-select: none; font-size: 16px; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .play #cv { cursor: none; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #hud { position: absolute; inset: 0; pointer-events: none; font-size: max(12px, 1.7cqw); }
+  #top { position: absolute; left: 2cqw; right: 2cqw; top: 2cqw; display: flex; justify-content: space-between; align-items: center; }
+  #top > * { background: rgba(7, 9, 11, .72); padding: .4em .9em; border-radius: .4em; }
+  #left { display: flex; gap: .35em; align-items: center; }
+  #left i { width: .8em; height: .8em; border-radius: 50%; background: #ff7a2e; }
+  #left i.out { background: #4b525a; }
+  #row2 { position: absolute; left: 2cqw; right: 2cqw; top: 7cqw; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1cqw; }
+  #msg { white-space: nowrap; background: rgba(7, 9, 11, .8); padding: .4em 1em; border-radius: .4em; font-size: 1.25em; font-weight: 700; }
+  #btns { justify-self: end; display: flex; }
+  #steps { display: flex; gap: .5em; }
+  #steps span { background: rgba(7, 9, 11, .72); color: #b4bac0; padding: .4em .9em; border-radius: .4em; font-weight: 700; }
+  #steps span.on { background: #ffb02e; color: #15110a; }
+  #btns button { pointer-events: auto; background: #f2f0ea; color: #15110a; padding: .5em 1em; border-radius: .4em; font-weight: 700; margin-left: .4em; }
+  #btns button.sub { background: rgba(7, 9, 11, .8); color: #f2f0ea; }
+  .panel { position: absolute; inset: 0; background: rgba(7, 9, 11, .86); display: flex; flex-direction: column;
+    justify-content: center; padding: 4cqw 5cqw; overflow: auto; font-size: max(12px, 1.6cqw); }
+  h1 { font-size: 2.6em; margin: 0 0 .2em; }
+  .panel p { margin: 0 0 1.2em; color: #c9ced3; }
+  #cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2cqw; }
+  #cards button { background: #1a1f24; padding: 0; border-radius: .5em; overflow: hidden; text-align: left; }
+  #cards button:hover { background: #ffb02e; color: #15110a; }
+  #cards canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  #cards span { display: block; padding: .6em .8em; font-weight: 700; }
+  .keys { margin-top: 1.6em !important; }
+  kbd { font: inherit; font-weight: 700; color: #fff; background: #2c333a; padding: .1em .5em; border-radius: .25em; }
+  .btns { display: flex; gap: .8em; flex-wrap: wrap; margin-top: 1.4em; }
+  .btns button { background: #2c333a; padding: .6em 1.2em; border-radius: .4em; font-weight: 700; }
+  .btns button.main { background: #ffb02e; color: #15110a; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5cqw; align-items: center; }
+  h2 { font-size: 1.4em; margin: 0 0 .5em; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: .38em .3em; border-bottom: 1px solid #343b42; text-align: left; } td:last-child { text-align: right; font-weight: 700; }
+  tr.me td { color: #ffb02e; }
+  #card, #nick { display: block; width: 100%; background: #1a1f24; color: #fff; border: 2px solid #ffb02e; border-radius: .4em; padding: .6em .8em; font: inherit; font-size: 1.4em; min-height: 2.9em; }
+  #loginMsg { min-height: 1.6em; margin: .6em 0 0; }
+  #score { font-size: 6em; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #grade { font-size: 1.6em; font-weight: 700; color: #ffb02e; margin: .2em 0 .6em; }
+  #clear { align-self: flex-end; background: none; color: #aab0b6; text-decoration: underline; margin-top: 1em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1280" height="720"></canvas>
+  <div id="hud" hidden>
+    <div id="top"><div id="name"></div><div id="left"></div><div id="time"></div></div>
+    <div id="row2">
+      <div id="steps"><span id="sPull">拉</span><span id="sAim">瞄</span><span id="sPress">壓</span><span id="sSweep">掃</span></div>
+      <div id="msg" aria-live="polite"></div>
+      <div id="btns"><button id="bPin">拔插銷（P）</button><button id="bMenu" class="sub">選景象</button></div>
+    </div>
+  </div>
+  <div id="login" class="panel">
+    <div class="cols">
+      <div>
+        <h1>滅火器體驗</h1>
+        <p>請刷識別證開始。也可以用鍵盤輸入工號，再按 Enter。</p>
+        <div id="card" aria-live="polite">等待刷卡</div>
+        <p id="loginMsg"></p>
+        <div class="btns"><button id="bGuest">訪客試玩（不計排名）</button></div>
+      </div>
+      <div><h2>排行榜</h2><table id="board1"></table></div>
+    </div>
+    <button id="clear">清除排行榜和名單</button>
+  </div>
+  <div id="name1" class="panel" hidden>
+    <h1>第一次玩？取個暱稱</h1>
+    <p>排行榜只會顯示暱稱。留空的話，會顯示卡號末四碼。</p>
+    <input id="nick" maxlength="10" autocomplete="off" aria-label="暱稱">
+    <div class="btns"><button id="bName" class="main">開始（Enter）</button></div>
+  </div>
+  <div id="menu" class="panel" hidden>
+    <h1 id="hello"></h1>
+    <p>選一個景象。每個景象有五個火點，對準火源底部左右掃射，持續兩秒就會熄滅。</p>
+    <div id="cards"></div>
+    <p class="keys"><kbd>P</kbd> 拔插銷　<kbd>滑鼠</kbd> 瞄準　按住 <kbd>空白鍵</kbd> 或滑鼠左鍵噴射　<kbd>1</kbd>–<kbd>5</kbd> 切換景象　<kbd>F</kbd> 全螢幕</p>
+    <div class="btns" style="margin-top:0"><button id="bOut">換人</button></div>
+  </div>
+  <div id="done" class="panel" hidden>
+    <div class="cols">
+      <div>
+        <h2 id="dWho"></h2>
+        <div id="score"></div><div id="grade"></div>
+        <table id="detail"></table>
+        <div class="btns"><button id="bNextP" class="main">下一位（Enter）</button><button id="bAgain">再玩一次</button><button id="bMenu2">換景象</button></div>
+      </div>
+      <div><h2>排行榜</h2><table id="board2"></table></div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ==================== 可調整的設定 ====================
+const HOLD = 2;        // 持續噴射幾秒會熄滅
+const GRACE = 0.3;     // 短暫偏離幾秒內不倒扣，避免手抖或偵測閃斷
+const FPS = 30;        // 畫面更新上限，數字越小越省效能
+
+
+// 評分（滿分 100）。數字是起始值，找 5～10 人試玩後再調整
+const RULE = {
+  time: { max: 40, best: 15, worst: 45 },     // 15 秒內滿分，45 秒以上 0 分
+  aim: { max: 30, best: 0.95, worst: 0.5 },   // 噴射時間有 95% 打在火源底部滿分，50% 以下 0 分
+  sweep: { max: 20 },                         // 每個火點有左右來回掃射，各得 4 分
+  order: { max: 10 }                          // 先拔插銷再壓 5 分；先瞄準再壓 5 分
+};
+const GRADES = [[90, 'S　滅火達人'], [75, 'A　沉著老手'], [60, 'B　穩定發揮'], [0, 'C　再接再厲']];
+const part = (r, v) => Math.round(r.max * Math.min(1, Math.max(0, (r.worst - v) / (r.worst - r.best))));
+function scoring(s) {
+  const d = { time: part(RULE.time, s.time), aim: s.spray > 0 ? part(RULE.aim, s.hit / s.spray) : 0,
+    sweep: Math.round(RULE.sweep.max * s.swept / 5), order: (s.pinFirst ? 5 : 0) + (s.aimFirst ? 5 : 0) };
+  d.total = d.time + d.aim + d.sweep + d.order;
+  d.grade = GRADES.find(x => d.total >= x[0])[1];
+  return d;
+}
+
+const W = 1280, H = 720, $ = id => document.getElementById(id), TAU = Math.PI * 2;
+const cv = $('cv'), g = cv.getContext('2d', { alpha: false });
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// ==================== 繪圖工具 ====================
+let seed = 1;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const rr = (a, b) => a + rnd() * (b - a);
+function box(c, x, y, w, h, f, r = 0) { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+function poly(c, f, ...p) { c.fillStyle = f; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); }
+function oval(c, x, y, rx, ry, f) { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
+function grad(c, y0, y1, ...s) { const q = c.createLinearGradient(0, y0, 0, y1); s.forEach((v, i) => q.addColorStop(i / (s.length - 1), v)); return q; }
+function line(c, f, w, ...p) { c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); }
+function shadow(c, x, y, rx) { oval(c, x, y, rx, rx * 0.16, 'rgba(0,0,0,.35)'); }
+
+function pine(c, x, y, h, f, trunk) {
+  box(c, x - h * 0.025, y - h * 0.2, h * 0.05, h * 0.2, trunk || f);
+  for (let i = 0; i < 6; i++) {
+    const t = i / 6, w = h * (0.07 + 0.2 * t), ty = y - h + h * 0.8 * t * 0.92, b = ty + h * 0.24;
+    poly(c, f, x, ty, x + w * 0.55, b - h * 0.05, x + w, b, x + w * 0.4, b - h * 0.02, x, b + h * 0.01, x - w * 0.4, b - h * 0.02, x - w, b, x - w * 0.55, b - h * 0.05);
+  }
+}
+function bush(c, x, y, s, a, b) {
+  shadow(c, x, y, 75 * s);
+  for (let i = 0; i < 9; i++) oval(c, x + (i - 4) * 14 * s, y - (18 + 22 * Math.sin((i + 0.5) / 9 * Math.PI)) * s, 24 * s, 20 * s, i % 2 ? a : b);
+}
+function carton(c, x, y, w, h, f = '#8a6540') {
+  box(c, x, y - h, w, h, f); box(c, x, y - h, w, h * 0.12, 'rgba(255,255,255,.1)');
+  box(c, x + w * 0.42, y - h, w * 0.16, h, 'rgba(0,0,0,.13)'); box(c, x + w * 0.85, y - h, w * 0.15, h, 'rgba(0,0,0,.14)');
+}
+function desk(c, x, y, w) {
+  shadow(c, x + w / 2, y, w * 0.52);
+  box(c, x + 8, y - 88, 12, 88, '#2b333b'); box(c, x + w - 80, y - 88, 70, 86, '#39434c', 3);
+  for (let i = 0; i < 3; i++) { box(c, x + w - 75, y - 83 + i * 27, 60, 23, '#46525c', 2); box(c, x + w - 54, y - 74 + i * 27, 18, 3, '#222a30'); }
+  box(c, x, y - 99, w, 13, '#7c6248', 3);
+}
+function monitor(c, x, y, on) {
+  box(c, x - 5, y - 20, 10, 18, '#171c20'); box(c, x - 22, y - 4, 44, 4, '#171c20', 2);
+  box(c, x - 50, y - 78, 100, 60, '#171c20', 4); box(c, x - 46, y - 74, 92, 52, on ? '#2f6076' : '#232c33', 2);
+  if (on) for (let i = 0; i < 4; i++) box(c, x - 38, y - 66 + i * 11, 30 + (i * 23) % 44, 4, 'rgba(220,240,245,.5)');
+}
+
+// ==================== 五個景象 ====================
+// 每個火點：[水平位置, 火源底部高度, 大小]，以 1280×720 為準
+const SCENES = [
+  { name: '樹林', fires: [[170, 590, 1.05], [415, 500, .78], [655, 625, 1.15], [880, 490, .74], [1115, 585, 1.05]], draw(c) {
+    box(c, 0, 0, W, 480, grad(c, 0, 480, '#0b1626', '#1b3040', '#5b4a44'));
+    for (let i = 0; i < 90; i++) oval(c, rr(0, W), rr(0, 250), rr(.5, 1.5), rr(.5, 1.5), `rgba(230,235,255,${rr(.2, .8)})`);
+    oval(c, 1010, 105, 62, 62, 'rgba(225,230,215,.08)'); oval(c, 1010, 105, 38, 38, '#dfe3d2'); oval(c, 1000, 98, 8, 7, '#c9cebd'); oval(c, 1022, 114, 6, 5, '#c9cebd');
+    poly(c, '#243640', 0, 400, 160, 290, 300, 350, 500, 260, 690, 350, 860, 285, 1050, 355, 1190, 300, W, 340, W, 480, 0, 480);
+    for (const [n, y, h0, h1, f] of [[34, 440, 130, 200, '#1f3438'], [24, 468, 190, 280, '#182b2d'], [13, 492, 280, 390, '#112122']])
+      for (let i = 0; i < n; i++) pine(c, (i + rr(.1, .9)) * W / n, y + rr(-6, 8), rr(h0, h1), f);
+    box(c, 0, 470, W, 250, grad(c, 470, 720, '#1e3026', '#172419', '#0d150f'));
+    poly(c, 'rgba(120,98,66,.28)', 600, 472, 660, 472, 900, 720, 420, 720);
+    for (let i = 0; i < 420; i++) { const y = rr(480, 720), k = (y - 440) / 280, x = rr(0, W); line(c, ['#2c4631', '#22382a', '#385439'][i % 3], 1 + k, x, y, x + rr(-5, 5) * k, y - 16 * k); }
+    bush(c, 170, 598, 1.1, '#2d4a31', '#24402b');
+    shadow(c, 415, 504, 85); box(c, 345, 480, 140, 26, '#4c3827', 13); oval(c, 484, 493, 10, 13, '#86684a'); oval(c, 484, 493, 5, 7, '#654b34');
+    shadow(c, 655, 630, 95); for (const [a, b] of [[-65, -2], [-50, 60], [5, -60], [60, -10]]) line(c, '#5a412c', 15, 655 + a, 630, 655 + b, 600);
+    for (let i = 0; i < 9; i++) oval(c, 575 + i * 20, 636 + (i % 2) * 4, 13, 9, i % 2 ? '#4b5351' : '#5a6360');
+    bush(c, 880, 496, .8, '#284330', '#203a29');
+    shadow(c, 1115, 592, 75); poly(c, '#4c3827', 1070, 592, 1083, 535, 1147, 535, 1162, 592); oval(c, 1115, 535, 32, 11, '#8d6d4d'); oval(c, 1115, 535, 19, 6, '#70533a'); oval(c, 1115, 535, 8, 3, '#8d6d4d');
+    for (const [x, w] of [[-12, 78], [1222, 84]]) { poly(c, '#0a1010', x, 0, x + w, 0, x + w + 8, 560, x + w + 42, 720, x - 34, 720, x - 4, 560); }
+    for (let i = 0; i < 12; i++) { const x = i < 6 ? rr(-20, 190) : rr(1080, 1300); pine(c, x, rr(60, 170), rr(130, 190), '#0a1010'); }
+  } },
+  { name: '辦公室', fires: [[150, 650, .85], [390, 478, .85], [640, 655, 1], [880, 478, .85], [1140, 500, .95]], draw(c) {
+    box(c, 0, 0, W, 520, grad(c, 0, 520, '#28323a', '#35414a'));
+    box(c, 0, 0, W, 46, '#1d252b'); for (let i = 0; i < 4; i++) box(c, 90 + i * 310, 24, 180, 9, i === 2 ? '#d9e3da' : '#56626a', 3);
+    box(c, 90, 90, 560, 235, '#182027', 3); box(c, 98, 98, 544, 219, grad(c, 98, 317, '#0b1524', '#24344a'));
+    for (let i = 0; i < 15; i++) { const h = rr(50, 170), x = 98 + i * 36.2; box(c, x, 317 - h, 34, h, i % 2 ? '#121c29' : '#182432');
+      for (let y = 317 - h + 8; y < 308; y += 13) for (let k = 0; k < 3; k++) if (rnd() > .55) box(c, x + 5 + k * 9, y, 5, 6, rnd() > .5 ? '#c99f57' : '#6f8ca0'); }
+    for (let i = 1; i < 4; i++) box(c, 98 + i * 136, 98, 6, 219, '#182027');
+    box(c, 715, 115, 220, 130, '#d5d9d2', 3); for (let i = 0; i < 5; i++) box(c, 735, 135 + i * 20, [150, 110, 170, 90, 130][i], 5, i === 0 ? '#b2532f' : '#8b969a');
+    box(c, 0, 520, W, 200, grad(c, 520, 720, '#303b40', '#1e272b')); box(c, 0, 512, W, 10, '#1d252b');
+    for (let i = -8; i < 18; i++) line(c, 'rgba(255,255,255,.035)', 2, 640 + (i - 5) * 110, 522, 640 + (i - 5) * 210, 720);
+    desk(c, 240, 580, 310); monitor(c, 305, 481, true); monitor(c, 405, 481, false); box(c, 355, 475, 100, 6, '#171c20', 2); box(c, 478, 462, 14, 19, '#b2532f', 2);
+    desk(c, 730, 580, 310); monitor(c, 790, 481, true); for (let i = 0; i < 5; i++) box(c, 835 + (i % 2) * 5, 475 - i * 6, 95, 6, i % 2 ? '#e0ddd2' : '#c9c5b8'); monitor(c, 985, 481, true);
+    box(c, 1085, 220, 170, 345, '#4d3f33', 3); for (let r = 0; r < 4; r++) { box(c, 1094, 230 + r * 83, 152, 72, '#2b241e'); let x = 1098; while (x < 1230) { const w = rr(11, 20), h = rr(45, 64); if (r !== 3 || x > 1180) box(c, x, 302 + r * 83 - h, w - 2, h, ['#7d3b2b', '#39586a', '#8b7c57', '#4a6250', '#a9a596'][rnd() * 5 | 0]); x += w; } }
+    box(c, 1100, 488, 80, 60, '#8a6540');
+    shadow(c, 150, 655, 55); poly(c, '#4f5c65', 108, 585, 192, 585, 182, 655, 118, 655); oval(c, 150, 585, 42, 9, '#262e34'); for (let i = 0; i < 6; i++) oval(c, 122 + i * 11, 580 - (i % 3) * 6, 10, 8, i % 2 ? '#d6d2c6' : '#b5b1a5');
+    shadow(c, 640, 662, 95); box(c, 565, 642, 150, 20, '#d8d8d0', 4); for (let i = 0; i < 5; i++) box(c, 580 + i * 26, 647, 13, 9, '#4a5257', 2); line(c, '#171c20', 5, 715, 652, 790, 662, 850, 610, 860, 560); line(c, '#171c20', 5, 590, 642, 560, 600, 520, 590);
+  } },
+  { name: '廚房', fires: [[130, 655, .9], [375, 432, .9], [575, 432, .78], [850, 440, .85], [1120, 640, 1]], draw(c) {
+    box(c, 0, 0, W, 560, '#3a4645'); for (let y = 0; y < 14; y++) for (let x = 0; x < 22; x++) box(c, x * 62 - (y % 2) * 31, y * 34, 59, 31, `rgba(225,235,220,${rr(.06, .13)})`, 2);
+    box(c, 0, 0, 265, 190, '#5b4636'); box(c, 690, 0, 590, 190, '#5b4636'); for (const x of [6, 134, 698, 845, 992, 1139]) { box(c, x, 8, x < 200 ? 122 : 137, 174, '#6d5442', 4); box(c, x + 14, 142, 5, 26, '#d1b98c', 2); }
+    poly(c, '#78837f', 310, 130, 640, 130, 680, 205, 270, 205); box(c, 400, 0, 150, 132, '#69736f'); box(c, 270, 203, 410, 13, '#555e5b');
+    box(c, 0, 432, W, 24, '#c9c2b2', 3); box(c, 0, 456, W, 150, '#4f3d30');
+    for (const x of [8, 128, 690, 820, 950, 1140]) { box(c, x, 464, 114, 134, '#614b3b', 4); box(c, x + 42, 476, 30, 5, '#d1b98c', 2); }
+    box(c, 260, 428, 420, 178, '#2d3433', 4); for (let i = 0; i < 5; i++) oval(c, 320 + i * 75, 454, 11, 11, '#87918d'); box(c, 300, 480, 340, 108, '#181d1d', 6); box(c, 320, 490, 300, 7, '#87918d', 3);
+    oval(c, 375, 428, 72, 8, '#151919'); poly(c, '#343c3b', 312, 398, 438, 398, 420, 430, 330, 430); oval(c, 375, 398, 63, 9, '#80602c'); line(c, '#1b2020', 11, 316, 404, 250, 388);
+    oval(c, 575, 428, 60, 7, '#151919'); box(c, 525, 365, 100, 64, '#87918d', 5); oval(c, 575, 366, 50, 8, '#4c5552'); box(c, 513, 382, 12, 8, '#4c5552', 2); box(c, 625, 382, 12, 8, '#4c5552', 2);
+    box(c, 775, 362, 150, 74, '#a8472f', 10); box(c, 800, 358, 100, 8, '#272d2c', 2); oval(c, 898, 410, 8, 8, '#e0d8c5'); box(c, 932, 392, 5, 30, '#272d2c');
+    box(c, 990, 325, 190, 110, '#222928', 5); box(c, 1002, 337, 125, 86, '#374341', 3); box(c, 1138, 342, 30, 14, '#58a58a', 2); for (let i = 0; i < 6; i++) box(c, 1138 + (i % 2) * 16, 366 + (i >> 1) * 15, 12, 10, '#5e6966', 2);
+    box(c, 0, 606, W, 114, grad(c, 606, 720, '#59524a', '#37332f')); for (let i = -6; i < 18; i++) line(c, 'rgba(0,0,0,.2)', 2, 640 + (i - 5) * 120, 606, 640 + (i - 5) * 170, 720); line(c, 'rgba(0,0,0,.2)', 2, 0, 650, W, 650);
+    shadow(c, 130, 662, 60); box(c, 82, 575, 96, 88, '#566663', 6); box(c, 76, 565, 108, 14, '#748683', 5);
+    shadow(c, 1120, 648, 95); poly(c, '#b2532f', 1030, 650, 1045, 622, 1090, 630, 1130, 612, 1180, 628, 1205, 650); poly(c, '#d1b98c', 1060, 650, 1080, 634, 1120, 640, 1150, 630, 1170, 650);
+  } },
+  { name: '倉庫', fires: [[165, 465, .75], [350, 645, 1.05], [640, 520, .7], [905, 650, 1.05], [1120, 465, .75]], draw(c) {
+    box(c, 0, 0, W, H, grad(c, 0, 520, '#161c22', '#2d3840')); poly(c, '#394650', 430, 190, 850, 190, 850, 500, 430, 500);
+    for (let i = 0; i < 9; i++) box(c, 545, 285 + i * 24, 190, 22, i % 2 ? '#5c6a73' : '#65747e'); box(c, 535, 275, 210, 10, '#d09a2d');
+    for (let i = 0; i < 6; i++) { const k = i / 5, y = 25 + k * 150, d = 640 - k * 420; line(c, '#48545d', 9 - k * 6, 640 - d, y, 640 + d, y); }
+    for (const [x, y, s] of [[640, 60, 1], [640, 135, .6]]) { poly(c, '#78858d', x - 30 * s, y, x + 30 * s, y, x + 52 * s, y + 24 * s, x - 52 * s, y + 24 * s); oval(c, x, y + 25 * s, 44 * s, 6 * s, '#e6e0c3'); }
+    poly(c, '#474c4b', 430, 500, 850, 500, W, 720, 0, 720); poly(c, '#394650', 0, 470, 430, 480, 430, 500, 0, 720); poly(c, '#394650', W, 470, 850, 480, 850, 500, W, 720);
+    poly(c, '#2f3636', 0, 600, 430, 500, 0, 720); poly(c, '#2f3636', W, 600, 850, 500, W, 720);
+    poly(c, '#b88a2c', 500, 500, 508, 500, 265, 720, 240, 720); poly(c, '#b88a2c', 772, 500, 780, 500, 1040, 720, 1015, 720);
+    for (const f of [1, -1]) { c.save(); if (f < 0) { c.translate(W, 0); c.scale(-1, 1); }
+      for (let r = 0; r < 3; r++) { const y = 160 + r * 155; for (let i = 0; i < 4; i++) { const w = 86 - i * 9, h = (r === 2 && i === 1) ? 60 : rr(60, 108) * (1 - i * .1); carton(c, 12 + i * 92, y, w, h, ['#8a6540', '#9a7348', '#735236', '#7d6a50'][rnd() * 4 | 0]); } box(c, 0, y, 385, 13, '#c4602c'); }
+      for (const x of [0, 188, 372]) box(c, x, 30, 13, 555 - x * .16, '#355d7c'); c.restore(); }
+    shadow(c, 350, 652, 120); for (let i = 0; i < 3; i++) box(c, 255, 630 + i * 9, 190, 5, '#9a7a50'); carton(c, 265, 630, 82, 62); carton(c, 352, 630, 82, 48, '#9a7348');
+    shadow(c, 640, 524, 60); carton(c, 590, 523, 55, 42); carton(c, 648, 523, 44, 33, '#735236');
+    shadow(c, 905, 658, 110); for (const [x, f] of [[840, '#35648a'], [905, '#a8472f'], [968, '#35648a']]) { box(c, x - 29, 570, 58, 86, f, 5); oval(c, x, 571, 29, 7, '#1f2a31'); box(c, x - 29, 598, 58, 4, 'rgba(0,0,0,.25)'); box(c, x - 29, 626, 58, 4, 'rgba(0,0,0,.25)'); }
+  } },
+  { name: '工廠機台', fires: [[155, 640, .95], [375, 455, .8], [635, 640, 1.05], [870, 440, .8], [1130, 635, 1]], draw(c) {
+    box(c, 0, 0, W, 530, grad(c, 0, 530, '#1a2328', '#34434a'));
+    for (let i = 0; i < 9; i++) box(c, i * 150, 0, 4, 520, 'rgba(0,0,0,.18)');
+    for (const [y, w, f] of [[60, 24, '#5e7078'], [98, 15, '#a8792c'], [126, 12, '#4c7667']]) { box(c, 0, y, W, w, f); box(c, 0, y + 2, W, 3, 'rgba(255,255,255,.18)'); for (let x = 130; x < W; x += 290) box(c, x, y - 4, 15, w + 8, '#2a353b', 2); }
+    for (const x of [300, 820]) { box(c, x, 84, 22, 170, '#5e7078'); box(c, x + 4, 84, 4, 170, 'rgba(255,255,255,.15)'); }
+    box(c, 0, 525, W, 195, grad(c, 525, 720, '#4b5554', '#2d3535')); poly(c, '#b88a2c', 0, 580, W, 580, W, 590, 0, 590);
+    for (let i = 0; i < 32; i++) poly(c, '#242b2b', i * 42, 580, i * 42 + 18, 580, i * 42 + 10, 590, i * 42 - 8, 590);
+    const mc = (x, w, f) => { shadow(c, x + w / 2, 566, w * .52); box(c, x, 250, w, 314, f, 8); box(c, x, 250, w, 26, 'rgba(255,255,255,.1)', 8); box(c, x + 22, 300, w * .52, 130, '#12191d', 6); box(c, x + 29, 307, w * .52 - 14, 116, '#29434d', 3); poly(c, 'rgba(255,255,255,.07)', x + 45, 307, x + 85, 307, x + 50, 423, x + 29, 423);
+      box(c, x + w * .65, 300, w * .27, 76, '#12191d', 4); box(c, x + w * .65 + 6, 306, w * .27 - 12, 40, '#3d7d78', 2); for (let i = 0; i < 3; i++) oval(c, x + w * .65 + 16 + i * 20, 361, 6, 6, ['#bb4330', '#cf9a2f', '#4d9a68'][i]);
+      box(c, x + 14, 452, w - 28, 98, 'rgba(0,0,0,.18)', 4); for (let i = 0; i < 6; i++) box(c, x + 34, 470 + i * 11, w * .35, 4, 'rgba(0,0,0,.35)', 2); box(c, x + w * .8, 205, 8, 46, '#707f85'); box(c, x + w * .8 - 5, 178, 18, 14, '#bb4330', 3); box(c, x + w * .8 - 5, 192, 18, 14, '#68551f', 3); };
+    mc(250, 280, '#61767d'); mc(735, 290, '#70807c');
+    box(c, 560, 320, 135, 240, '#8b9690', 4); box(c, 625, 326, 3, 228, '#4f5a58'); poly(c, '#d9a52f', 593, 352, 612, 386, 574, 386); box(c, 591, 362, 4, 12, '#1b2224'); box(c, 634, 430, 5, 28, '#394342');
+    box(c, 1065, 300, 190, 262, '#49585e', 5); for (let i = 0; i < 4; i++) { box(c, 1078, 315 + i * 60, 164, 48, '#313d42', 3); box(c, 1090, 334 + i * 60, 80, 8, '#697a80', 2); oval(c, 1220, 338 + i * 60, 5, 5, i % 2 ? '#4d9a68' : '#cf9a2f'); }
+    shadow(c, 155, 648, 75); box(c, 110, 545, 90, 102, '#a8472f', 6); oval(c, 155, 547, 45, 10, '#242b2b'); box(c, 110, 578, 90, 5, 'rgba(0,0,0,.25)'); box(c, 110, 612, 90, 5, 'rgba(0,0,0,.25)'); for (let i = 0; i < 5; i++) oval(c, 125 + i * 15, 543 - (i % 2) * 6, 13, 9, i % 2 ? '#b3aa95' : '#877d6a');
+    oval(c, 635, 650, 130, 17, '#171c1c'); oval(c, 610, 647, 70, 6, 'rgba(160,185,190,.13)');
+    shadow(c, 1130, 644, 100); box(c, 1060, 575, 125, 60, '#3c6a82', 14); for (let i = 0; i < 6; i++) box(c, 1076 + i * 17, 577, 5, 56, 'rgba(0,0,0,.25)'); box(c, 1185, 596, 32, 17, '#9ba8ab', 3); box(c, 1070, 633, 110, 10, '#252e31', 2); box(c, 1100, 560, 42, 18, '#2c4d5e', 3);
+  } }
+];
+
+// ==================== 預先算好的火焰、煙、光暈 ====================
+// 火焰先算成 48 張循環圖，遊戲時每個火點只要貼一張，所以很省效能
+const FW = 192, FH = 288, FN = 48, COLS = 8;
+const flame = mk(FW * COLS, FH * (FN / COLS)), glow = mk(128, 128), puff = mk(96, 96), smoke = mk(96, 96);
+function blob(c, size, ...stops) { const x = c.getContext('2d'), q = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); stops.forEach(([p, s]) => q.addColorStop(p, s)); x.fillStyle = q; x.fillRect(0, 0, size, size); }
+(function bake() {
+  blob(glow, 128, [0, 'rgba(255,130,40,.55)'], [.4, 'rgba(230,80,20,.18)'], [1, 'rgba(180,40,0,0)']);
+  blob(puff, 96, [0, 'rgba(238,240,236,.75)'], [.5, 'rgba(225,230,228,.32)'], [1, 'rgba(220,225,225,0)']);
+  blob(smoke, 96, [0, 'rgba(38,36,36,.6)'], [.6, 'rgba(38,36,36,.25)'], [1, 'rgba(38,36,36,0)']);
+  const red = mk(64, 64), yel = mk(64, 64), x = flame.getContext('2d');
+  blob(red, 64, [0, 'rgba(255,84,14,.42)'], [.5, 'rgba(225,46,6,.2)'], [1, 'rgba(160,16,0,0)']);
+  blob(yel, 64, [0, 'rgba(255,190,60,.5)'], [.5, 'rgba(255,120,20,.2)'], [1, 'rgba(255,80,0,0)']);
+  seed = 77;
+  const ps = Array.from({ length: 110 }, () => ({ o: rnd(), n: rnd() > .6 ? 2 : 1, a: (rnd() + rnd() - 1), w: rnd() * TAU, hot: rnd() > .62, s: rr(.7, 1.2), h: rr(.65, 1) }));
+  x.globalCompositeOperation = 'lighter';
+  for (let f = 0; f < FN; f++) {
+    const T = f / FN, ox = (f % COLS) * FW, oy = (f / COLS | 0) * FH;
+    x.save(); x.beginPath(); x.rect(ox, oy, FW, FH); x.clip();
+    for (const p of ps) {
+      const t = (p.o + T * p.n) % 1, side = 1 - Math.abs(p.a), top = (p.hot ? 120 : 225) * p.h * (.45 + .55 * side);
+      const px = FW / 2 + p.a * 62 * (1 - t * .8) + Math.sin(TAU * (T * 2 - t * 1.2) + p.w * .25) * 15 * t;
+      const py = FH - 30 - t * top, r = (p.hot ? 25 : 36) * p.s * (1 - t * .78) * Math.min(1, .5 + t * 5);
+      x.globalAlpha = Math.min(1, t * 8) * (1 - t) ** .7;
+      x.drawImage(p.hot ? yel : red, ox + px - r, oy + py - r * 1.35, r * 2, r * 2.7);
+    }
+    x.restore();
+  }
+})();
+
+// ==================== 遊戲狀態 ====================
+// 瞄準與按壓都只透過 input 傳入，之後接雷射或握把時只要改這裡
+const input = { x: W / 2, y: H / 2, press: false, pin: false };
+const bg = mk(W, H);
+let mode = 'login', cur = 0, fires = [], parts = [], time = 0, sprayT = 0, hitT = 0, clock = 0, endT = 0, lite = false, aimed = false, sweeping = false, pinFirst = true, aimFirst = null, wasPress = false;
+let player = null;   // { id, name }；訪客為 null
+
+function paint(i, c) { seed = 100 + i * 37; c.save(); SCENES[i].draw(c); const v = c.createRadialGradient(W / 2, H * .55, 300, W / 2, H * .55, 820); v.addColorStop(0, 'rgba(5,7,10,.12)'); v.addColorStop(1, 'rgba(5,7,10,.62)'); c.fillStyle = v; c.fillRect(0, 0, W, H); c.restore(); }
+
+function start(i) {
+  cur = i; paint(i, bg.getContext('2d'));
+  fires = SCENES[i].fires.map(([x, y, s], k) => ({ x, y, s, p: 0, off: 9, out: false, dir: 0, lo: 0, hi: 0, sw: 0, outT: 0, ph: k * 11 }));
+  parts = []; time = sprayT = hitT = endT = 0; aimed = sweeping = wasPress = false; pinFirst = true; aimFirst = null;
+  input.press = input.pin = false; mode = 'play';
+  $('name').textContent = SCENES[i].name;
+  $('left').innerHTML = '<i></i>'.repeat(5);
+  show('hud');
+  hud();
+}
+function show(id) { for (const k of ['login', 'name1', 'menu', 'done', 'hud']) $(k).hidden = k !== id; $('stage').className = id === 'hud' ? 'play' : ''; }
+function menu() { mode = 'menu'; input.press = false; $('hello').textContent = player ? `${player.name}，選一個景象` : '選一個景象'; show('menu'); }
+function finish() {
+  mode = 'done'; input.press = false;
+  const d = scoring({ time, hit: hitT, spray: sprayT, swept: fires.filter(f => f.sw >= 2).length, pinFirst, aimFirst });
+  if (player) { db.rec.push({ id: player.id, score: d.total, time: +time.toFixed(1), scene: SCENES[cur].name }); trim(); save(); }
+  $('dWho').textContent = `${player ? player.name : '訪客'}｜${SCENES[cur].name}`;
+  $('score').textContent = d.total; $('grade').textContent = d.grade;
+  rows($('detail'), [[`速度（${time.toFixed(1)} 秒）`, `${d.time}／40`], [`準度（${Math.round(100 * hitT / Math.max(sprayT, .001))}%）`, `${d.aim}／30`],
+    [`掃射（${fires.filter(f => f.sw >= 2).length}／5 個火點）`, `${d.sweep}／20`], [`順序（${pinFirst && aimFirst ? '正確' : !pinFirst ? '沒拔插銷就壓' : '沒瞄準就壓'}）`, `${d.order}／10`]]);
+  board($('board2')); show('done');
+}
+
+// ==================== 玩家與排行榜（只存在這台電腦的瀏覽器） ====================
+const KEY = 'fx-game-v1';
+let db = { names: {}, rec: [] };
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.names && Array.isArray(v.rec)) db = v; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+function best() { // 每人只取最高分；同分比時間
+  const m = {}; for (const r of db.rec) { const b = m[r.id]; if (!b || r.score > b.score || (r.score === b.score && r.time < b.time)) m[r.id] = r; }
+  return Object.values(m).sort((a, b) => b.score - a.score || a.time - b.time);
+}
+const trim = () => { if (db.rec.length > 2000) db.rec = best(); };
+function rows(tb, list, mine = -1) { tb.replaceChildren(...list.map((r, i) => { const tr = document.createElement('tr'); if (i === mine) tr.className = 'me'; for (const v of r) { const td = document.createElement('td'); td.textContent = v; tr.append(td); } return tr; })); }
+function board(tb) {
+  const all = best(), me = player ? all.findIndex(r => r.id === player.id) : -1, line = (r, i) => [i + 1, db.names[r.id], r.scene, `${r.time} 秒`, `${r.score} 分`];
+  const list = all.slice(0, 8).map(line); if (me >= 8) list.push(line(all[me], me));
+  rows(tb, list.length ? list : [['還沒有紀錄，來當第一位', '']], me >= 8 ? 8 : me);
+}
+let pending = '';
+function login() { mode = 'login'; player = null; buf = ''; input.press = false; $('card').textContent = '等待刷卡'; $('loginMsg').textContent = ''; board($('board1')); show('login'); }
+function swipe(id) {
+  if (mode === 'play' || mode === 'name') return;   // 遊戲中誤刷不處理
+  if (id.length < 4) { $('card').textContent = '等待刷卡'; $('loginMsg').textContent = '號碼太短，請再刷一次。'; return; }
+  if (Object.hasOwn(db.names, id)) { player = { id, name: db.names[id] }; return menu(); }
+  pending = id; mode = 'name'; $('nick').value = ''; show('name1'); $('nick').focus();
+}
+function setName() {
+  let n = $('nick').value.trim();
+  if (!n || (n.length >= 4 && pending.startsWith(n.toUpperCase()))) n = '末四碼 ' + pending.slice(-4);   // 重複刷卡時，避免卡號變成暱稱
+  db.names[pending] = n; save(); player = { id: pending, name: n }; menu();
+}
+
+// 只有火源底部的橢圓範圍才算命中
+const atBase = f => ((input.x - f.x) / (72 * f.s)) ** 2 + ((input.y - (f.y - 16 * f.s)) / (42 * f.s)) ** 2 <= 1;
+const tooHigh = f => Math.abs(input.x - f.x) < 72 * f.s && input.y < f.y - 16 * f.s && input.y > f.y - 240 * f.s;
+
+// 「掃」：在火源底部左右來回各一次（每次移動超過 40 單位）
+function swing(f) {
+  const x = input.x, m = 40 * f.s;
+  if (!f.dir && !f.lo) { f.lo = f.hi = x; return; }
+  f.lo = Math.min(f.lo, x); f.hi = Math.max(f.hi, x);
+  if (f.dir <= 0 && x > f.lo + m) { f.dir = 1; f.sw++; f.hi = x; }
+  else if (f.dir >= 0 && x < f.hi - m) { f.dir = -1; f.sw++; f.lo = x; }
+}
+function update(dt) {
+  clock += dt;
+  for (let i = parts.length - 1; i >= 0; i--) if ((parts[i].t += dt) >= parts[i].life) parts.splice(i, 1);
+  for (const f of fires) if (f.out) f.outT += dt;
+  if (mode !== 'play') return;
+  if (fires.every(f => f.out)) { endT += dt; if (endT > 1.2) finish(); return; }
+  time += dt;
+  const spray = input.press && input.pin;
+  let target = null;
+  for (const f of fires) if (!f.out && atBase(f) && (!target || f.y > target.y)) target = f;
+  aimed = !!target;
+  if (input.press && !wasPress) { if (!input.pin) pinFirst = false; else if (aimFirst === null) aimFirst = aimed; }
+  wasPress = input.press;
+  if (spray && aimFirst === null) aimFirst = aimed;
+  if (spray && target) swing(target);
+  sweeping = !!(spray && target && target.sw >= 2);
+  if (spray) {
+    sprayT += dt; if (target) hitT += dt;
+    if (parts.length < 40) parts.push({ x: input.x, y: input.y, a: Math.random() * TAU, t: 0, life: .45 });
+  }
+  for (const f of fires) {
+    if (f.out) continue;
+    if (spray && f === target) {
+      f.p += dt / HOLD; f.off = 0;
+      if (f.p >= 1 - 1e-6) { f.p = 1; f.out = true; }
+    } else if ((f.off += dt) > GRACE) f.p = Math.max(0, f.p - dt / HOLD);
+  }
+  hud();
+}
+const put = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
+function hud() {
+  const left = fires.filter(f => !f.out).length, spray = input.press && input.pin;
+  put('time', time.toFixed(1) + ' 秒');
+  fires.forEach((f, i) => $('left').children[i].classList.toggle('out', f.out));
+  $('sPull').classList.toggle('on', input.pin); $('sAim').classList.toggle('on', aimed); $('sPress').classList.toggle('on', spray); $('sSweep').classList.toggle('on', sweeping);
+  $('bPin').hidden = input.pin;
+  put('msg', !left ? '全部撲滅' : !input.pin ? (input.press ? '還沒拔插銷，噴不出來' : '先拔插銷') : aimed ? (sweeping ? '很好，繼續掃' : spray ? '左右來回掃射' : '瞄準了，按住噴射')
+    : fires.some(f => !f.out && tooHigh(f)) ? '太高了，往下瞄準火源底部' : '瞄準火源底部');
+}
+
+// ==================== 畫面 ====================
+function render() {
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.drawImage(bg, 0, 0);
+  for (const f of fires) if (f.p > 0) oval(g, f.x, f.y - 4, 62 * f.s, 13 * f.s, `rgba(8,7,6,${f.p * .6})`);
+  const order = fires;
+  if (!lite) {
+    for (const f of order) { if (f.out) continue; // 煙
+      for (let k = 0; k < 3; k++) { const t = (clock * .28 + k / 3 + f.ph * .07) % 1, r = (34 + 60 * t) * f.s; g.globalAlpha = .55 * Math.sin(t * Math.PI) * (1 - f.p * .5); g.drawImage(smoke, f.x + Math.sin(t * 4 + f.ph) * 18 * f.s - r, f.y - (130 + 190 * t) * f.s - r, r * 2, r * 2); } }
+    g.globalCompositeOperation = 'lighter';
+    for (const f of order) { if (f.out) continue; // 光暈
+      const r = 235 * f.s * (1 - f.p * .6); g.globalAlpha = .6 + .1 * Math.sin(clock * 7 + f.ph) + .06 * Math.sin(clock * 13 + f.ph); g.drawImage(glow, f.x - r, f.y - 60 * f.s - r, r * 2, r * 2); }
+  }
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1;
+  for (const f of order) { if (f.out) continue;
+    const n = ((clock * 30 | 0) + f.ph) % FN, k = f.s * (1 - f.p * .7), w = FW * k, h = FH * k;
+    g.drawImage(flame, (n % COLS) * FW, (n / COLS | 0) * FH, FW, FH, f.x - w / 2, f.y - h + 30 * k, w, h); }
+  g.globalCompositeOperation = 'source-over';
+  for (const f of order) if (f.out && f.outT < 1.6) for (let k = 0; k < 3; k++) { // 熄滅後的白煙
+    const t = f.outT / 1.6, r = (30 + 50 * t) * f.s; g.globalAlpha = .5 * (1 - t); g.drawImage(puff, f.x + (k - 1) * 30 * f.s - r, f.y - (20 + 120 * t + k * 12) * f.s - r, r * 2, r * 2); }
+  for (const p of parts) { // 乾粉：從畫面下方噴向瞄準點
+    const t = p.t / p.life, k = Math.min(1, t * 1.8), r = k < 1 ? 46 - 22 * k : 24 + 60 * (t - .55); g.globalAlpha = .75 * (1 - t);
+    const x = W / 2 + (p.x - W / 2) * k + Math.cos(p.a) * 16 * t, y = H + 40 + (p.y - H - 40) * k + Math.sin(p.a) * 10 * t; g.drawImage(puff, x - r, y - r, r * 2, r * 2); }
+  g.globalAlpha = 1;
+  for (const f of order) if (!f.out && f.p > 0) { // 滅火進度
+    g.lineWidth = 8; g.lineCap = 'butt'; g.strokeStyle = 'rgba(7,9,11,.7)'; g.beginPath(); g.arc(f.x, f.y - 16 * f.s, 48 * f.s, 0, TAU); g.stroke();
+    g.strokeStyle = '#fff'; g.beginPath(); g.arc(f.x, f.y - 16 * f.s, 48 * f.s, -TAU / 4, -TAU / 4 + TAU * f.p); g.stroke(); }
+  if (mode === 'play') { const { x, y } = input; // 準星
+    for (const [c, w] of [['rgba(7,9,11,.8)', 7], [aimed ? '#7dffb0' : '#fff', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.moveTo(x - 25, y); g.lineTo(x - 9, y); g.moveTo(x + 9, y); g.lineTo(x + 25, y); g.moveTo(x, y - 25); g.lineTo(x, y - 9); g.moveTo(x, y + 9); g.lineTo(x, y + 25); g.stroke(); } }
+}
+
+let last = 0, slow = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const gap = now - last;
+  if (gap < 1000 / FPS - 4) return;
+  last = now;
+  if (mode !== 'play') return;             // 選單和結果頁不重畫，完全不耗效能
+  update(Math.min(gap / 1000, .1));
+  render();
+  // 電腦跟不上時，自動關掉煙和光暈
+  slow = gap > 55 && gap < 500 ? slow + 1 : Math.max(0, slow - .5);
+  if (slow > 25) lite = true;
+}
+
+// ==================== 操作 ====================
+function aim(e) { const r = cv.getBoundingClientRect(); input.x = (e.clientX - r.left) / r.width * W; input.y = (e.clientY - r.top) / r.height * H; }
+const pull = () => { if (mode === 'play') { input.pin = true; hud(); } };
+const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+addEventListener('pointermove', aim);
+cv.addEventListener('pointerdown', e => { aim(e); if (e.button === 0) input.press = true; });
+addEventListener('pointerup', () => { input.press = false; });
+addEventListener('pointercancel', () => { input.press = false; });
+addEventListener('blur', () => { input.press = false; });
+// 刷卡機會像鍵盤一樣快速輸入號碼。用實體按鍵判斷，所以中文輸入法開著也能讀
+let buf = '', bufAt = 0, bufStart = 0, timer = 0;
+function typed(ch) {
+  const now = performance.now();
+  if (mode !== 'login' && now - bufAt > 150) buf = '';
+  if (!buf) bufStart = now;
+  bufAt = now; buf = (buf + ch).slice(-32);
+  clearTimeout(timer);
+  if (mode === 'login') {
+    $('card').textContent = '●'.repeat(Math.min(buf.length, 16)); $('loginMsg').textContent = '';
+    // 有些刷卡機不會送出 Enter：輸入速度快到不像人打字，就自動送出
+    timer = setTimeout(() => { if (buf.length >= 6 && (bufAt - bufStart) / (buf.length - 1) < 35) submit(); }, 300);
+  } else timer = setTimeout(() => { const s = buf; buf = ''; if (s.length === 1) hotkey(s); else if (s.length >= 4) swipe(s); }, 150);
+}
+function submit() { clearTimeout(timer); const s = buf; buf = ''; swipe(s); }
+function hotkey(k) {
+  if (k === 'P') pull();
+  else if (k === 'F') full();
+  else if (k >= '1' && k <= '5' && (mode === 'menu' || mode === 'play')) start(k - 1);
+}
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (mode === 'name') { if (e.code === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); setName(); } return; }
+  if (e.code === 'Space' && mode === 'play') { e.preventDefault(); input.press = true; return; }
+  if (e.repeat) return;
+  const m = /^(?:Digit|Numpad|Key)([0-9A-Z])$/.exec(e.code);
+  if (m) return typed(m[1]);
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+    if (mode === 'login' ? buf : buf.length >= 4) { e.preventDefault(); submit(); }
+    else if (mode === 'done' && e.target.tagName !== 'BUTTON') { e.preventDefault(); login(); }
+  }
+  else if (e.code === 'Backspace' && mode === 'login') { buf = buf.slice(0, -1); $('card').textContent = buf ? '●'.repeat(buf.length) : '等待刷卡'; }
+  else if (e.code === 'Escape') { if (mode === 'login') login(); else menu(); }
+});
+addEventListener('keyup', e => { if (e.code === 'Space') { if (mode === 'play') e.preventDefault(); input.press = false; } });
+$('bPin').onclick = e => { pull(); e.currentTarget.blur(); };
+$('bMenu').onclick = $('bMenu2').onclick = menu;
+$('bNextP').onclick = $('bOut').onclick = e => { e.currentTarget.blur(); login(); };
+$('bGuest').onclick = e => { e.currentTarget.blur(); player = null; menu(); };
+$('bName').onclick = setName;
+$('clear').onclick = e => { e.currentTarget.blur(); if (confirm('要清除這台電腦上的所有分數和名單嗎？清除後無法復原。')) { db = { names: {}, rec: [] }; save(); login(); } };
+$('bAgain').onclick = () => start(cur);
+
+// 選單縮圖
+SCENES.forEach((s, i) => {
+  paint(i, bg.getContext('2d'));
+  const b = document.createElement('button'), t = mk(320, 180), x = t.getContext('2d'), n = document.createElement('span');
+  x.scale(.25, .25); x.drawImage(bg, 0, 0); x.globalCompositeOperation = 'lighter';
+  s.fires.forEach(([fx, fy, k], j) => x.drawImage(flame, (j % COLS) * FW, FH * (j % 6), FW, FH, fx - FW * k / 2, fy - FH * k + 30 * k, FW * k, FH * k));
+  n.textContent = `${i + 1}　${s.name}`; b.append(t, n); b.onclick = () => start(i); $('cards').append(b);
+});
+g.drawImage(bg, 0, 0);
+login();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
