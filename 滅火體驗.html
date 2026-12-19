@@ -54,7 +54,6 @@
   #grade { font-size: 1.6em; font-weight: 700; color: #ffb02e; margin: .2em 0 .6em; }
   #admin { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .8em; margin-top: 1.6em; color: #c9ced3; }
   #admin button { background: #2c333a; color: #f2f0ea; padding: .5em 1em; border-radius: .4em; }
-  #admin #clear { background: none; text-decoration: underline; color: #c9ced3; }
   .warn { color: #ffb02e; font-weight: 700; }
 </style>
 </head>
@@ -80,7 +79,7 @@
       </div>
       <div><h2 id="b1Title"></h2><table id="board1"></table></div>
     </div>
-    <div id="admin"><span id="info"></span><button id="export">匯出 Excel</button><button id="newRound">開始新一輪</button><button id="clear">清除全部紀錄</button></div>
+    <div id="admin"><span id="info"></span><button id="export">匯出 Excel</button><button id="newRound">開始新一輪</button></div>
   </div>
   <div id="name1" class="panel" hidden>
     <h1>第一次玩？取個暱稱</h1>
@@ -563,7 +562,6 @@ $('bGuest').onclick = e => { e.currentTarget.blur(); player = null; menu(); };
 $('bName').onclick = setName;
 $('export').onclick = e => { e.currentTarget.blur(); exportExcel(); };
 $('newRound').onclick = e => { e.currentTarget.blur(); newRound(); };
-$('clear').onclick = e => { e.currentTarget.blur(); if (confirm(`要刪除這台電腦上全部 ${db.rec.length} 筆紀錄和名單嗎？刪除後無法復原，需要的話請先匯出 Excel。`)) { db = empty(); save(); login(); } };
 
 // 選單縮圖
 SCENES.forEach((s, i) => {
