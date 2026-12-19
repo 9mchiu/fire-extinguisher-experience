@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>滅火器體驗｜雷射光點測試</title>
+<style>
+  :root { --bg: #14161a; --panel: #1e2127; --line: #2e333c; --text: #e8eaee; --dim: #a6adb8;
+    --ok: #2ecc71; --warn: #f5a623; --bad: #ff6b6f; --accent: #ff6b2c; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.6 "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 20px; }
+  main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 16px; padding: 16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 8px; font-size: 16px; }
+  .card p { margin: 6px 0; }
+  button, select { background: #2b303a; color: var(--text); border: 1px solid #3a404b; border-radius: 6px; padding: 7px 12px; font: inherit; max-width: 100%; }
+  button { cursor: pointer; }
+  button:hover { background: #343a46; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #14161a; font-weight: 700; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .row input[type=range] { flex: 1; min-width: 120px; }
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
+  .stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage video { object-fit: fill; }
+  .stage.pick canvas { cursor: crosshair; }
+  .hint { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--dim); }
+  .err { color: var(--bad); }
+  .muted { color: var(--dim); font-size: 13px; }
+  .state { font-size: 22px; font-weight: 700; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  .meter { position: relative; height: 16px; background: #2b303a; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+  .meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--ok); }
+  .meter b { position: absolute; top: 0; bottom: 0; width: 3px; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 5px 0; border-bottom: 1px solid var(--line); } td:last-child { text-align: right; }
+  .safety { border-color: var(--warn); }
+  #fire { position: fixed; inset: 0; width: 100%; height: 100%; background: #000; }
+  #fireTip { position: fixed; left: 50%; top: 8%; transform: translateX(-50%); background: #1e2127; padding: 12px 22px; border-radius: 8px; font-size: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="control">
+<header><h1>滅火器體驗｜雷射光點測試</h1></header>
+<main>
+  <section>
+    <div class="card">
+      <div class="row">
+        <button id="btnCam" class="primary">啟動攝影機</button>
+        <select id="camSel" aria-label="選擇攝影機" hidden></select>
+        <span class="muted" id="camInfo"></span>
+      </div>
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="hint" id="camHint">讓鏡頭對著大螢幕，再按「啟動攝影機」</div>
+      </div>
+      <div class="row" id="expRow" hidden>
+        <label for="exp">攝影機曝光</label><input type="range" id="exp"><button id="expAuto">自動</button>
+      </div>
+      <p class="muted" id="expNote">畫面太亮時光點會看不清楚，請調低曝光或大螢幕亮度。</p>
+    </div>
+    <div class="card safety">
+      <h2>雷射安全</h2>
+      <p>只用標示 Class 2（1 mW 以下）的雷射筆。不要照到人，並避開亮面螢幕的反光方向。</p>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>1. 開啟火焰畫面</h2>
+      <p class="muted">把大螢幕設成「延伸」，將新視窗拖到大螢幕，再點一下視窗進入全螢幕。</p>
+      <div class="row"><button id="btnFire">開啟火焰畫面</button>
+        <label for="scene">畫面</label>
+        <select id="scene"><option value="fire">火焰</option><option value="dark">深色背景</option></select>
+        <label><input type="checkbox" id="showDot" checked> 在大螢幕標出偵測位置</label></div>
+      <p class="muted">用紅光時，先選「深色背景」確認鏡頭看得到光點，再換成「火焰」看會不會被干擾。</p>
+      <p class="err" id="fireErr" hidden>視窗被瀏覽器擋住了，請允許這個網頁開啟彈出視窗。</p>
+    </div>
+    <div class="card">
+      <h2>2. 四角校正</h2>
+      <p id="calText">請先啟動攝影機。</p>
+      <div class="row"><button id="btnCal" disabled>開始校正</button></div>
+    </div>
+    <div class="card">
+      <h2>3. 光點測試</h2>
+      <div class="row">
+        <label for="color">雷射顏色</label>
+        <select id="color"><option value="g">綠光（建議）</option><option value="r">紅光</option></select>
+      </div>
+      <div class="row"><button id="btnTest" class="primary" disabled>開始測試（約 22 秒）</button></div>
+      <p id="testText" aria-live="polite">完成校正後才能測試。</p>
+      <table id="result" hidden><tbody>
+        <tr><td>看得到光點的比例</td><td id="rRate"></td></tr>
+        <tr><td>沒照雷射時的誤判比例</td><td id="rFalse"></td></tr>
+        <tr><td>光點強度／門檻</td><td id="rSig"></td></tr>
+      </tbody></table>
+    </div>
+    <div class="card">
+      <h2>即時狀態</h2>
+      <div class="state" id="state">尚未啟動</div>
+      <div class="muted" id="pos">—</div>
+      <div class="meter"><i id="mBar"></i><b id="mThr"></b></div>
+      <div class="row"><label for="thr">偵測門檻</label><input type="range" id="thr" min="10" max="240"><span id="thrVal"></span></div>
+      <p class="muted">白線是門檻，測試時會自動設定。誤判太多就調高，看不到光點就調低。</p>
+    </div>
+  </aside>
+</main>
+</div>
+
+<div id="fireView" hidden>
+  <canvas id="fire"></canvas>
+  <div id="fireTip">點一下畫面進入全螢幕</div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+// 火源底部的目標範圍（大螢幕座標，0～1）
+const TARGET = { x0: 0.35, x1: 0.65, y0: 0.70, y1: 0.92 };
+
+// ==================== 大螢幕：火焰畫面 ====================
+function runFire() {
+  $('control').hidden = true; $('fireView').hidden = false;
+  document.title = '火焰畫面';
+  document.body.style.background = '#000';
+  const c = $('fire'), x = c.getContext('2d'), ps = [];
+  let dot = null, scene = 'fire';
+  addEventListener('message', e => { if (e.source === window.opener && e.data && e.data.type === 'dot') { dot = e.data.dot; scene = e.data.scene; } });
+  addEventListener('click', () => document.documentElement.requestFullscreen().catch(() => {}));
+  document.addEventListener('fullscreenchange', () => { $('fireTip').hidden = !!document.fullscreenElement; });
+  (function draw() {
+    const w = c.width = innerWidth, h = c.height = innerHeight;
+    x.fillStyle = '#0b0b0e'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#26221f'; x.fillRect(0, h * 0.88, w, h * 0.12);
+    for (let i = 0; i < (scene === 'fire' ? 4 : 0); i++) ps.push({ x: 0.5 + (Math.random() - 0.5) * 0.24, y: 0.88, r: 0.06 + Math.random() * 0.05, a: 1, v: 0.004 + Math.random() * 0.006 });
+    x.globalCompositeOperation = 'lighter';
+    for (let i = ps.length - 1; i >= 0; i--) {
+      const p = ps[i];
+      p.y -= p.v; p.a -= 0.016; p.x += (0.5 - p.x) * 0.012 + (Math.random() - 0.5) * 0.004;
+      if (p.a <= 0) { ps.splice(i, 1); continue; }
+      const r = p.r * h * (0.4 + p.a * 0.8), g = x.createRadialGradient(p.x * w, p.y * h, 0, p.x * w, p.y * h, r);
+      g.addColorStop(0, `rgba(255,${Math.round(60 + 110 * p.a)},20,${p.a * 0.35})`);
+      g.addColorStop(1, 'rgba(160,20,0,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(p.x * w, p.y * h, r, 0, 7); x.fill();
+    }
+    x.globalCompositeOperation = 'source-over';
+    // 四個角的校正記號
+    x.strokeStyle = '#fff'; x.lineWidth = Math.max(4, h * 0.008);
+    const m = x.lineWidth / 2, L = h * 0.07;
+    for (const [cx, cy, dx, dy] of [[m, m, 1, 1], [w - m, m, -1, 1], [w - m, h - m, -1, -1], [m, h - m, 1, -1]]) {
+      x.beginPath(); x.moveTo(cx + dx * L, cy); x.lineTo(cx, cy); x.lineTo(cx, cy + dy * L); x.stroke();
+    }
+    x.setLineDash([12, 10]); x.lineWidth = 3; x.strokeStyle = '#ddd';
+    x.strokeRect(TARGET.x0 * w, TARGET.y0 * h, (TARGET.x1 - TARGET.x0) * w, (TARGET.y1 - TARGET.y0) * h);
+    x.setLineDash([]);
+    if (dot) { // 用藍色，避免被當成雷射光點
+      x.strokeStyle = '#3050ff'; x.lineWidth = 5;
+      x.beginPath(); x.arc(dot.u * w, dot.v * h, h * 0.04, 0, 7); x.stroke();
+    }
+    requestAnimationFrame(draw);
+  })();
+}
+
+// ==================== 筆電：偵測 ====================
+const KEY = 'fx-laser-test-v1';
+let cfg = { corners: null, thr: 60, color: 'g', camId: '' };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+
+const video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d');
+const proc = document.createElement('canvas'), pctx = proc.getContext('2d', { willReadFrequently: true });
+const PW = 640, MAX_AREA = 400;   // 光點很小，所以分析解析度比標記追蹤高
+let PH = 360, stream = null, ready = false, fireWin = null;
+let score = null, inside = null, H = null, picking = null, test = null;
+let hit = { found: false, peak: 0, x: 0, y: 0, u: null, v: null, big: false };
+
+// 解出「攝影機座標 → 大螢幕座標」的透視轉換
+function homography(src, dst) {
+  const A = [];
+  src.forEach(([x, y], i) => {
+    const [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]);
+  });
+  for (let i = 0; i < 8; i++) {
+    let p = i;
+    for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+    if (Math.abs(A[p][i]) < 1e-10) return null;
+    [A[i], A[p]] = [A[p], A[i]];
+    for (let r = 0; r < 8; r++) {
+      if (r === i) continue;
+      const f = A[r][i] / A[i][i];
+      for (let k = i; k < 9; k++) A[r][k] -= f * A[i][k];
+    }
+  }
+  return A.map((r, i) => r[8] / r[i]);
+}
+function project(h, x, y) {
+  const d = h[6] * x + h[7] * y + 1;
+  return [(h[0] * x + h[1] * y + h[2]) / d, (h[3] * x + h[4] * y + h[5]) / d];
+}
+const UNIT = [[0, 0], [1, 0], [1, 1], [0, 1]];
+
+// 四點必須依左上、右上、右下、左下排列，且圍成凸四邊形
+function validQuad(q) {
+  let area = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+    if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) <= 0) return false;
+    area += a[0] * b[1] - b[0] * a[1];
+  }
+  return area / 2 > 0.02;
+}
+
+function applyCorners() {
+  H = cfg.corners && validQuad(cfg.corners) ? homography(cfg.corners, UNIT) : null;
+  inside = new Uint8Array(PW * PH);
+  for (let y = 0, i = 0; y < PH; y++) for (let x = 0; x < PW; x++, i++) {
+    if (!H) { inside[i] = 1; continue; }
+    let ok = 1;
+    for (let k = 0; k < 4; k++) {
+      const a = cfg.corners[k], b = cfg.corners[(k + 1) % 4];
+      if ((b[0] - a[0]) * ((y + 0.5) / PH - a[1]) - (b[1] - a[1]) * ((x + 0.5) / PW - a[0]) < 0) { ok = 0; break; }
+    }
+    inside[i] = ok;
+  }
+  updateUI();
+}
+
+function updateUI() {
+  $('btnCal').disabled = !ready || !!test;
+  $('btnCal').textContent = picking ? '取消校正' : H ? '重新校正' : '開始校正';
+  $('btnTest').disabled = !ready || !H || !!picking || !!test;
+  $('color').disabled = !!test;
+  $('stage').classList.toggle('pick', !!picking);
+  if (picking) $('calText').textContent = `請在左邊畫面點大螢幕的「${['左上角', '右上角', '右下角', '左下角'][picking.length]}」（${picking.length + 1}／4）`;
+  else if (!ready) $('calText').textContent = '請先啟動攝影機。';
+  else if (H) $('calText').textContent = '已校正。藍框應該剛好貼齊大螢幕；移動過攝影機或螢幕，就要重新校正。';
+  else $('calText').textContent = '按「開始校正」，再依序點大螢幕的四個角。';
+  if (ready && H && !test && $('result').hidden) $('testText').textContent = '按下後先不要照雷射，依照提示操作。';
+}
+
+// ---------- 攝影機 ----------
+const CAM_ERR = {
+  NotAllowedError: '攝影機被拒絕使用。請在網址列左側改成允許後重新整理；改不了請洽 IT。',
+  NotFoundError: '找不到攝影機。',
+  NotReadableError: '攝影機被其他程式佔用，請先關閉 Teams 等視訊軟體。'
+};
+function showHint(t) { $('camHint').textContent = t; $('camHint').hidden = false; $('camHint').classList.add('err'); }
+
+async function startCam(id) {
+  if (!navigator.mediaDevices) return showHint('這個瀏覽器無法使用攝影機，請改用 Chrome 或 Edge。');
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  ready = false; updateUI();
+  const size = { width: { ideal: 1280 }, height: { ideal: 720 } };
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: id ? { ...size, deviceId: { exact: id } } : size });
+  } catch (e) {
+    if (id && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) return startCam('');
+    return showHint(CAM_ERR[e.name] || `攝影機無法啟動：${e.name}`);
+  }
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  const track = stream.getVideoTracks()[0], now = track.getSettings().deviceId || '';
+  if (cfg.camId && cfg.camId !== now) cfg.corners = null;   // 換了攝影機，舊的校正不能用
+  cfg.camId = now; save();
+  PH = Math.round(PW * video.videoHeight / video.videoWidth);
+  proc.width = PW; proc.height = PH;
+  score = new Int16Array(PW * PH);
+  $('stage').style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+  $('camInfo').textContent = `${video.videoWidth}×${video.videoHeight}`;
+  $('camHint').hidden = true;
+  $('btnCam').textContent = '重新啟動攝影機';
+  const sel = $('camSel'); sel.innerHTML = '';
+  (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').forEach((d, i) =>
+    sel.add(new Option(d.label || `攝影機 ${i + 1}`, d.deviceId, false, d.deviceId === now)));
+  sel.hidden = sel.options.length < 2;
+  setupExposure(track);
+  ready = true;
+  applyCorners();
+}
+
+function setupExposure(track) {
+  const cap = track.getCapabilities ? track.getCapabilities() : {};
+  const ok = cap.exposureTime && cap.exposureMode && cap.exposureMode.includes('manual');
+  $('expRow').hidden = !ok;
+  $('expNote').textContent = ok ? '畫面太亮時光點會看不清楚，請把曝光往左調，或調低大螢幕亮度。'
+    : '這支攝影機不支援在網頁調整曝光。畫面太亮時，請調低大螢幕亮度。';
+  if (!ok) return;
+  const e = $('exp'), lo = Math.log(Math.max(cap.exposureTime.min, 0.1)), hi = Math.log(cap.exposureTime.max);
+  e.min = 0; e.max = 100;
+  e.value = 100 * (Math.log(track.getSettings().exposureTime || cap.exposureTime.max) - lo) / (hi - lo);
+  e.oninput = () => track.applyConstraints({ advanced: [{ exposureMode: 'manual', exposureTime: Math.exp(lo + (hi - lo) * e.value / 100) }] }).catch(() => {});
+  $('expAuto').onclick = () => track.applyConstraints({ advanced: [{ exposureMode: 'continuous' }] }).catch(() => {});
+}
+
+// ---------- 找光點 ----------
+// 分數 = 雷射顏色比其他顏色多出多少；火焰是紅、橘、黃，綠色分數接近 0
+function detect() {
+  pctx.drawImage(video, 0, 0, PW, PH);
+  const d = pctx.getImageData(0, 0, PW, PH).data, green = cfg.color === 'g', n = PW * PH;
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    if (!inside[i]) { score[i] = 0; continue; }
+    const s = green ? d[p + 1] - Math.max(d[p], d[p + 2]) : d[p] - Math.max(d[p + 1], d[p + 2]);
+    score[i] = s > 0 ? s : 0;
+  }
+  // 3×3 平均後取最強的點，單一雜訊點不會被當成光點
+  let best = 0, bi = -1;
+  for (let y = 1; y < PH - 1; y++) for (let x = 1, i = y * PW + 1; x < PW - 1; x++, i++) {
+    if (score[i] < 8) continue;
+    const s = score[i - PW - 1] + score[i - PW] + score[i - PW + 1] + score[i - 1] + score[i] + score[i + 1] + score[i + PW - 1] + score[i + PW] + score[i + PW + 1];
+    if (s > best) { best = s; bi = i; }
+  }
+  hit = { found: false, peak: best / 9, x: 0, y: 0, u: null, v: null, big: false };
+  if (bi < 0 || hit.peak < cfg.thr) return;
+  const bx = bi % PW, by = (bi / PW) | 0, half = hit.peak / 2, R = 16;
+  let sx = 0, sy = 0, sw = 0, area = 0;
+  for (let y = Math.max(0, by - R); y <= Math.min(PH - 1, by + R); y++)
+    for (let x = Math.max(0, bx - R); x <= Math.min(PW - 1, bx + R); x++) {
+      const s = score[y * PW + x];
+      if (s < half) continue;
+      sx += (x + 0.5) * s; sy += (y + 0.5) * s; sw += s; area++;
+    }
+  if (area > MAX_AREA) { hit.big = true; return; }   // 大片同色區域不是光點
+  hit.found = true; hit.x = sx / sw / PW; hit.y = sy / sw / PH;
+  if (H) [hit.u, hit.v] = project(H, hit.x, hit.y);
+}
+const onTarget = () => hit.found && hit.u != null && hit.u >= TARGET.x0 && hit.u <= TARGET.x1 && hit.v >= TARGET.y0 && hit.v <= TARGET.y1;
+
+// ---------- 自動測試 ----------
+const PHASES = [
+  { k: 'wait1', s: 3, t: '請不要照雷射，準備測量背景' },
+  { k: 'learn', s: 3, t: '不要照雷射：正在設定門檻' },
+  { k: 'false', s: 3, t: '不要照雷射：正在檢查誤判' },
+  { k: 'wait2', s: 3, t: '請把雷射照在大螢幕的虛線框內' },
+  { k: 'laser', s: 10, t: '持續照著虛線框，慢慢左右移動' }
+];
+function startTest() {
+  test = { i: 0, t0: performance.now(), bgMax: 0, fN: 0, fHit: 0, lN: 0, lHit: 0, peaks: [] };
+  $('result').hidden = true; $('testText').className = '';
+  updateUI();
+}
+function stepTest(now) {
+  const ph = PHASES[test.i], left = ph.s - (now - test.t0) / 1000;
+  if (left <= 0) {
+    if (ph.k === 'learn') setThr(Math.min(240, Math.max(20, Math.round(test.bgMax * 1.25 + 8))));
+    test.i++; test.t0 = now;
+    if (test.i === PHASES.length) finishTest();
+    return;
+  }
+  $('testText').textContent = `${ph.t}（${Math.ceil(left)}）`;
+  if (ph.k === 'learn') test.bgMax = Math.max(test.bgMax, hit.peak);
+  if (ph.k === 'false') { test.fN++; if (hit.found) test.fHit++; }
+  if (ph.k === 'laser') { test.lN++; if (hit.found) test.lHit++; test.peaks.push(hit.peak); }
+}
+function finishTest() {
+  const t = test; test = null;
+  const rate = t.lN ? t.lHit / t.lN : 0, fr = t.fN ? t.fHit / t.fN : 1;
+  const mid = t.peaks.sort((a, b) => a - b)[t.peaks.length >> 1] || 0;
+  $('rRate').textContent = `${Math.round(rate * 100)}%`;
+  $('rFalse').textContent = `${Math.round(fr * 100)}%`;
+  $('rSig').textContent = `${Math.round(mid)}／${cfg.thr}`;
+  $('result').hidden = false;
+  let cls = 'bad', msg = '不穩定：請調低曝光或螢幕亮度、關掉附近的燈再測。仍不行就要考慮紅外線方案。';
+  if (rate >= 0.9 && fr <= 0.02) { cls = 'ok'; msg = '可行：鏡頭能穩定看到光點。'; }
+  else if (rate >= 0.6 && fr <= 0.1) { cls = 'warn'; msg = '勉強可行：請調低曝光或螢幕亮度，再測一次。'; }
+  if (cls !== 'ok' && cfg.color === 'r') msg += '紅光容易和火焰混在一起，請改選「深色背景」再測一次，比較結果。';
+  $('testText').className = cls; $('testText').textContent = msg;
+  updateUI();
+}
+
+// ---------- 畫面 ----------
+function setThr(v) { cfg.thr = v; $('thr').value = v; $('thrVal').textContent = v; save(); }
+function draw() {
+  const w = Math.round(overlay.clientWidth), h = Math.round(overlay.clientHeight);
+  if (overlay.width !== w || overlay.height !== h) { overlay.width = w; overlay.height = h; }
+  octx.clearRect(0, 0, w, h);
+  const line = (pts, close) => { octx.beginPath(); pts.forEach(([x, y], i) => octx[i ? 'lineTo' : 'moveTo'](x * w, y * h)); if (close) octx.closePath(); octx.stroke(); };
+  octx.lineWidth = 2; octx.strokeStyle = '#6ea8ff'; octx.fillStyle = '#6ea8ff';
+  if (picking) {
+    line(picking, false);
+    for (const [x, y] of picking) { octx.beginPath(); octx.arc(x * w, y * h, 5, 0, 7); octx.fill(); }
+  } else if (H) {
+    line(cfg.corners, true);
+    const inv = homography(UNIT, cfg.corners), T = TARGET;
+    octx.setLineDash([6, 5]); octx.strokeStyle = '#fff';
+    line([[T.x0, T.y0], [T.x1, T.y0], [T.x1, T.y1], [T.x0, T.y1]].map(p => project(inv, p[0], p[1])), true);
+    octx.setLineDash([]);
+  }
+  if (hit.found) { octx.strokeStyle = '#ff3df0'; octx.lineWidth = 3; octx.beginPath(); octx.arc(hit.x * w, hit.y * h, 16, 0, 7); octx.stroke(); }
+
+  const st = $('state');
+  if (!ready) { st.textContent = '尚未啟動'; st.className = 'state'; }
+  else if (hit.big) { st.textContent = '同色範圍太大，不是光點'; st.className = 'state warn'; }
+  else if (!hit.found) { st.textContent = '沒有看到光點'; st.className = 'state'; }
+  else if (!H) { st.textContent = '看到光點（尚未校正）'; st.className = 'state warn'; }
+  else if (onTarget()) { st.textContent = '瞄準火源底部'; st.className = 'state ok'; }
+  else { st.textContent = '看到光點，但沒有瞄準底部'; st.className = 'state warn'; }
+  $('pos').textContent = hit.found && hit.u != null ? `大螢幕位置：水平 ${Math.round(hit.u * 100)}%，由上往下 ${Math.round(hit.v * 100)}%` : '—';
+  $('mBar').style.width = `${Math.min(100, hit.peak / 2.55)}%`;
+  $('mThr').style.left = `${cfg.thr / 2.55}%`;
+}
+function loop(now) {
+  if (ready && video.readyState >= 2) {
+    detect();
+    if (test) stepTest(now);
+  }
+  draw();
+  if (fireWin && !fireWin.closed) fireWin.postMessage({ type: 'dot', scene: $('scene').value, dot: $('showDot').checked && hit.found && hit.u != null ? { u: hit.u, v: hit.v } : null }, '*');
+  requestAnimationFrame(loop);
+}
+
+function runControl() {
+  $('btnCam').onclick = () => startCam(cfg.camId);
+  $('camSel').onchange = e => startCam(e.target.value);
+  $('btnFire').onclick = () => {
+    fireWin = window.open(location.href.split('#')[0] + '#fire', 'fxfire', 'popup,width=960,height=540');
+    $('fireErr').hidden = !!fireWin;
+  };
+  $('btnCal').onclick = () => { picking = picking ? null : []; updateUI(); };
+  overlay.onclick = e => {
+    if (!picking) return;
+    const r = overlay.getBoundingClientRect();
+    picking.push([(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]);
+    if (picking.length < 4) return updateUI();
+    const q = picking; picking = null;
+    if (validQuad(q)) { cfg.corners = q; save(); applyCorners(); }
+    else { updateUI(); $('calText').textContent = '四個點的順序或位置不對，請按「校正」按鈕，依左上、右上、右下、左下重點一次。'; }
+  };
+  $('color').value = cfg.color;
+  $('color').onchange = e => { cfg.color = e.target.value; save(); };
+  $('thr').oninput = e => setThr(+e.target.value);
+  $('btnTest').onclick = startTest;
+  setThr(cfg.thr);
+  updateUI();
+  requestAnimationFrame(loop);
+}
+if (location.hash === '#fire') runFire(); else runControl();
+</script>
+</body>
+</html>
