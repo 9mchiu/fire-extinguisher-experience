@@ -85,7 +85,8 @@
     <div class="card">
       <h2>2. 四角校正</h2>
       <p id="calText">請先啟動攝影機。</p>
-      <div class="row"><button id="btnCal" disabled>開始校正</button></div>
+      <div class="row"><button id="btnAuto" class="primary" disabled>自動校正（約 3 秒）</button><button id="btnCal" disabled>手動校正</button></div>
+      <p class="muted">自動校正時，大螢幕會閃一次白色。請不要擋在鏡頭和螢幕之間。</p>
     </div>
     <div class="card">
       <h2>3. 光點測試</h2>
@@ -130,12 +131,14 @@ function runFire() {
   document.title = '火焰畫面';
   document.body.style.background = '#000';
   const c = $('fire'), x = c.getContext('2d'), ps = [];
-  let dot = null, scene = 'fire';
-  addEventListener('message', e => { if (e.source === window.opener && e.data && e.data.type === 'dot') { dot = e.data.dot; scene = e.data.scene; } });
+  let dot = null, scene = 'fire', cal = null;
+  addEventListener('message', e => { if (e.source === window.opener && e.data && e.data.type === 'dot') { dot = e.data.dot; scene = e.data.scene; cal = e.data.cal; } });
   addEventListener('click', () => document.documentElement.requestFullscreen().catch(() => {}));
   document.addEventListener('fullscreenchange', () => { $('fireTip').hidden = !!document.fullscreenElement; });
   (function draw() {
     const w = c.width = innerWidth, h = c.height = innerHeight;
+    $('fireTip').style.visibility = cal ? 'hidden' : '';
+    if (cal) { x.fillStyle = cal; x.fillRect(0, 0, w, h); requestAnimationFrame(draw); return; }
     x.fillStyle = '#0b0b0e'; x.fillRect(0, 0, w, h);
     x.fillStyle = '#26221f'; x.fillRect(0, h * 0.88, w, h * 0.12);
     for (let i = 0; i < (scene === 'fire' ? 4 : 0); i++) ps.push({ x: 0.5 + (Math.random() - 0.5) * 0.24, y: 0.88, r: 0.06 + Math.random() * 0.05, a: 1, v: 0.004 + Math.random() * 0.006 });
@@ -177,7 +180,7 @@ const video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d'
 const proc = document.createElement('canvas'), pctx = proc.getContext('2d', { willReadFrequently: true });
 const PW = 640, MAX_AREA = 400;   // 光點很小，所以分析解析度比標記追蹤高
 let PH = 360, stream = null, ready = false, fireWin = null;
-let score = null, inside = null, H = null, picking = null, test = null;
+let score = null, inside = null, H = null, picking = null, test = null, auto = null, place = '';
 let hit = { found: false, peak: 0, x: 0, y: 0, u: null, v: null, big: false };
 
 // 解出「攝影機座標 → 大螢幕座標」的透視轉換
@@ -233,15 +236,18 @@ function applyCorners() {
 }
 
 function updateUI() {
-  $('btnCal').disabled = !ready || !!test;
-  $('btnCal').textContent = picking ? '取消校正' : H ? '重新校正' : '開始校正';
-  $('btnTest').disabled = !ready || !H || !!picking || !!test;
+  $('btnCal').disabled = !ready || !!test || !!auto;
+  $('btnAuto').disabled = !ready || !!test || !!auto || !!picking;
+  $('btnCal').textContent = picking ? '取消' : '手動校正';
+  $('btnTest').disabled = !ready || !H || !!picking || !!test || !!auto;
   $('color').disabled = !!test;
   $('stage').classList.toggle('pick', !!picking);
-  if (picking) $('calText').textContent = `請在左邊畫面點大螢幕的「${['左上角', '右上角', '右下角', '左下角'][picking.length]}」（${picking.length + 1}／4）`;
+  if (auto) $('calText').textContent = '正在找大螢幕的位置，請不要移動鏡頭。';
+  else if (picking) $('calText').textContent = `請在左邊畫面點大螢幕的「${['左上角', '右上角', '右下角', '左下角'][picking.length]}」（${picking.length + 1}／4）`;
   else if (!ready) $('calText').textContent = '請先啟動攝影機。';
+  else if (place) $('calText').textContent = place;
   else if (H) $('calText').textContent = '已校正。藍框應該剛好貼齊大螢幕；移動過攝影機或螢幕，就要重新校正。';
-  else $('calText').textContent = '按「開始校正」，再依序點大螢幕的四個角。';
+  else $('calText').textContent = '先開啟火焰畫面，再按「自動校正」。';
   if (ready && H && !test && $('result').hidden) $('testText').textContent = '按下後先不要照雷射，依照提示操作。';
 }
 
@@ -267,7 +273,7 @@ async function startCam(id) {
   video.srcObject = stream;
   await video.play().catch(() => {});
   const track = stream.getVideoTracks()[0], now = track.getSettings().deviceId || '';
-  if (cfg.camId && cfg.camId !== now) cfg.corners = null;   // 換了攝影機，舊的校正不能用
+  if (cfg.camId && cfg.camId !== now) cfg.corners = null, place = '';   // 換了攝影機，舊的校正不能用
   cfg.camId = now; save();
   PH = Math.round(PW * video.videoHeight / video.videoWidth);
   proc.width = PW; proc.height = PH;
@@ -331,6 +337,62 @@ function detect() {
   if (H) [hit.u, hit.v] = project(H, hit.x, hit.y);
 }
 const onTarget = () => hit.found && hit.u != null && hit.u >= TARGET.x0 && hit.u <= TARGET.x1 && hit.v >= TARGET.y0 && hit.v <= TARGET.y1;
+
+// ---------- 自動校正 ----------
+// 大螢幕依序顯示黑、白、黑；兩次都有明顯變亮的地方就是螢幕
+const CAL = ['#000', '#fff', '#000'], CAL_MS = 900;
+function startAuto() {
+  if (!fireWin || fireWin.closed) { place = '請先按「開啟火焰畫面」，並把它放到大螢幕。'; return updateUI(); }
+  place = ''; auto = { i: 0, t0: performance.now(), sum: CAL.map(() => new Float32Array(PW * PH)), n: [0, 0, 0] };
+  updateUI();
+}
+function stepAuto(now) {
+  const t = now - auto.t0;
+  if (t > CAL_MS - 250) { // 等畫面和鏡頭都穩定後才取樣
+    pctx.drawImage(video, 0, 0, PW, PH);
+    const d = pctx.getImageData(0, 0, PW, PH).data, s = auto.sum[auto.i];
+    for (let i = 0, p = 0; i < s.length; i++, p += 4) s[i] += d[p] + d[p + 1] + d[p + 2];
+    auto.n[auto.i]++;
+  }
+  if (t < CAL_MS || !auto.n[auto.i]) return;
+  auto.t0 = now;
+  if (++auto.i < CAL.length) return;
+  const a = auto; auto = null;
+  const diff = a.sum[0].map((v, i) => Math.min(a.sum[1][i] / a.n[1] - v / a.n[0], a.sum[1][i] / a.n[1] - a.sum[2][i] / a.n[2]) / 3);
+  const r = findScreen(diff);
+  place = r.msg;
+  if (r.corners) { cfg.corners = r.corners; save(); applyCorners(); } else updateUI();
+}
+function findScreen(diff) {
+  const fail = msg => ({ corners: null, msg: '自動校正沒有成功：' + msg });
+  const top = Float32Array.from(diff).sort()[Math.floor(diff.length * .98)];
+  if (top < 25) return fail('看不到大螢幕變亮。請確認鏡頭對著大螢幕，而且火焰畫面在大螢幕上。');
+  // 取最大的一塊連續亮區，排除牆面反光和其他小亮點
+  const seen = new Uint8Array(diff.length), stack = []; let best = [];
+  for (let s = 0; s < diff.length; s++) {
+    if (seen[s] || diff[s] < top * .5) continue;
+    const blob = []; seen[s] = 1; stack.push(s);
+    while (stack.length) {
+      const i = stack.pop(), x = i % PW; blob.push(i);
+      for (const j of [x ? i - 1 : -1, x < PW - 1 ? i + 1 : -1, i - PW, i + PW]) if (j >= 0 && j < diff.length && !seen[j] && diff[j] >= top * .5) { seen[j] = 1; stack.push(j); }
+    }
+    if (blob.length > best.length) best = blob;
+  }
+  // 四個角就是往四個斜向最突出的點
+  const far = (a, b) => { let m = -1e9, c = null; for (const i of best) { const x = i % PW, y = (i / PW) | 0, v = a * x + b * y; if (v > m) { m = v; c = [x, y]; } } return c; };
+  const q = [far(-1, -1), far(1, -1), far(1, 1), far(-1, 1)], cut = q.some(([x, y]) => x < 2 || y < 2 || x > PW - 3 || y > PH - 3);
+  if (cut) return fail('大螢幕有一部分超出鏡頭畫面。請把鏡頭拉遠或轉正，讓四個角都入鏡。');
+  const corners = q.map(([x, y], k) => [(x + (k === 1 || k === 2 ? 1 : 0)) / PW, (y + (k > 1 ? 1 : 0)) / PH]);
+  if (!validQuad(corners)) return fail('找到的範圍太小或形狀不對。請把鏡頭靠近一點，並關掉附近的燈。');
+  let area = 0; corners.forEach((a, i) => { const b = corners[(i + 1) % 4]; area += (a[0] * b[1] - b[0] * a[1]) / 2; });
+  if (best.length / (area * PW * PH) < .93) return fail('大螢幕有一部分被擋住，或反光太強。請移開遮擋物再試一次。');
+  const len = (a, b) => Math.hypot((a[0] - b[0]) * PW, (a[1] - b[1]) * PH), [A, B, C, D] = corners;
+  const l = len(A, D), r = len(B, C), w = (len(A, B) + len(D, C)) / 2;
+  let tip = '位置很好。';
+  if (w < PW * .4) tip = '但大螢幕在畫面裡偏小，鏡頭靠近一點會更準。';
+  else if (Math.min(l, r) / Math.max(l, r) < .6) tip = '但鏡頭太偏' + (l > r ? '左' : '右') + '側，往中間移會更準。';
+  return { corners, msg: '已自動校正，' + tip + '之後移動鏡頭或螢幕，要再按一次。' };
+}
 
 // ---------- 自動測試 ----------
 const PHASES = [
@@ -407,11 +469,11 @@ function draw() {
 }
 function loop(now) {
   if (ready && video.readyState >= 2) {
-    detect();
-    if (test) stepTest(now);
+    if (auto) { hit.found = false; stepAuto(now); }
+    else { detect(); if (test) stepTest(now); }
   }
   draw();
-  if (fireWin && !fireWin.closed) fireWin.postMessage({ type: 'dot', scene: $('scene').value, dot: $('showDot').checked && hit.found && hit.u != null ? { u: hit.u, v: hit.v } : null }, '*');
+  if (fireWin && !fireWin.closed) fireWin.postMessage({ type: 'dot', cal: auto ? CAL[auto.i] : null, scene: $('scene').value, dot: $('showDot').checked && hit.found && hit.u != null ? { u: hit.u, v: hit.v } : null }, '*');
   requestAnimationFrame(loop);
 }
 
@@ -422,15 +484,17 @@ function runControl() {
     fireWin = window.open(location.href.split('#')[0] + '#fire', 'fxfire', 'popup,width=960,height=540');
     $('fireErr').hidden = !!fireWin;
   };
-  $('btnCal').onclick = () => { picking = picking ? null : []; updateUI(); };
+  $('btnCal').onclick = () => { place = ''; picking = picking ? null : []; updateUI(); };
+  $('btnAuto').onclick = startAuto;
   overlay.onclick = e => {
     if (!picking) return;
     const r = overlay.getBoundingClientRect();
     picking.push([(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]);
     if (picking.length < 4) return updateUI();
     const q = picking; picking = null;
+    place = '';
     if (validQuad(q)) { cfg.corners = q; save(); applyCorners(); }
-    else { updateUI(); $('calText').textContent = '四個點的順序或位置不對，請按「校正」按鈕，依左上、右上、右下、左下重點一次。'; }
+    else { updateUI(); $('calText').textContent = '四個點的順序或位置不對，請再按一次「手動校正」，依左上、右上、右下、左下重點一次。'; }
   };
   $('color').value = cfg.color;
   $('color').onchange = e => { cfg.color = e.target.value; save(); };

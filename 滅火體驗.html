@@ -120,6 +120,7 @@
 // ==================== 可調整的設定 ====================
 const HOLD = 2;        // 持續噴射幾秒會熄滅
 const GRACE = 0.3;     // 短暫偏離幾秒內不倒扣，避免手抖或偵測閃斷
+const POWDER = 0.8;    // 乾粉濃度，0～1
 const FPS = 30;        // 畫面更新上限，數字越小越省效能
 
 
@@ -459,7 +460,7 @@ function update(dt) {
   sweeping = !!(spray && target && target.sw >= 2);
   if (spray) {
     sprayT += dt; if (target) hitT += dt;
-    if (parts.length < 40) parts.push({ x: input.x, y: input.y, a: Math.random() * TAU, t: 0, life: .45 });
+    for (let i = lite ? 1 : 2; i--;) parts.push({ x: input.x, y: input.y, a: Math.random() * TAU, t: Math.random() * .03, life: .7 + Math.random() * .4, s: .75 + Math.random() * .5 });
   }
   for (const f of fires) {
     if (f.out) continue;
@@ -501,9 +502,12 @@ function render() {
   g.globalCompositeOperation = 'source-over';
   for (const f of order) if (f.out && f.outT < 1.6) for (let k = 0; k < 3; k++) { // 熄滅後的白煙
     const t = f.outT / 1.6, r = (30 + 50 * t) * f.s; g.globalAlpha = .5 * (1 - t); g.drawImage(puff, f.x + (k - 1) * 30 * f.s - r, f.y - (20 + 120 * t + k * 12) * f.s - r, r * 2, r * 2); }
-  for (const p of parts) { // 乾粉：從畫面下方噴向瞄準點
-    const t = p.t / p.life, k = Math.min(1, t * 1.8), r = k < 1 ? 46 - 22 * k : 24 + 60 * (t - .55); g.globalAlpha = .75 * (1 - t);
-    const x = W / 2 + (p.x - W / 2) * k + Math.cos(p.a) * 16 * t, y = H + 40 + (p.y - H - 40) * k + Math.sin(p.a) * 10 * t; g.drawImage(puff, x - r, y - r, r * 2, r * 2); }
+  for (const p of parts) { // 乾粉打到火源後散開的雲霧；半透明，才看得到火變小
+    const c = p.t / p.life, e = 1 - (1 - c) ** 2, r = (34 + 66 * e) * p.s;
+    g.globalAlpha = POWDER * .42 * Math.min(1, c * 8) * (1 - c); g.drawImage(puff, p.x + Math.cos(p.a) * 95 * e - r, p.y + Math.sin(p.a) * 24 * e - 50 * e - r, r * 2, r * 2); }
+  if (mode === 'play' && input.press && input.pin) for (let i = 0; i < 18; i++) { // 從畫面下方噴出的連續粉束
+    const k = (i / 18 + clock * 2.4) % 1, r = 15 + 27 * k, s = Math.sin(i * 7.3) * 9 * k;
+    g.globalAlpha = POWDER * (1 - .35 * k); g.drawImage(puff, W / 2 + (input.x - W / 2) * k + s - r, H + 20 + (input.y - H - 20) * k + s * .5 - r, r * 2, r * 2); }
   g.globalAlpha = 1;
   for (const f of order) if (!f.out && f.p > 0) { // 滅火進度
     g.lineWidth = 8; g.lineCap = 'butt'; g.strokeStyle = 'rgba(7,9,11,.7)'; g.beginPath(); g.arc(f.x, f.y - 16 * f.s, 48 * f.s, 0, TAU); g.stroke();
