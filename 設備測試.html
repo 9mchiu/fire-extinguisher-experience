@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>滅火器體驗｜設備測試</title>
+<style>
+  :root {
+    --bg: #14161a; --panel: #1e2127; --line: #2e333c; --text: #e8eaee; --dim: #9aa1ad;
+    --ok: #2ecc71; --warn: #f5a623; --bad: #e5484d; --accent: #ff6b2c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+    padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 20px; }
+  header h1 span { color: var(--accent); }
+  #env { color: var(--dim); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; padding: 16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; color: var(--dim); font-weight: 600; }
+  button { background: #2b303a; color: var(--text); border: 1px solid #3a404b; border-radius: 6px;
+    padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { background: #343a46; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.learning { background: var(--warn); border-color: var(--warn); color: #111; }
+  select { background: #2b303a; color: var(--text); border: 1px solid #3a404b; border-radius: 6px; padding: 6px; font: inherit; max-width: 100%; }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
+  .stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage video { transform: scaleX(-1); object-fit: fill; }
+  .stage canvas { cursor: crosshair; }
+  .hint { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--dim); }
+  .hint.err { color: var(--bad); }
+  .calib { display: grid; gap: 8px; margin-top: 10px; }
+  .calib label { display: flex; gap: 10px; align-items: center; }
+  .calib input[type=range] { flex: 1; }
+  #swatch { display: inline-block; width: 22px; height: 22px; border-radius: 4px; border: 1px solid #555; vertical-align: middle; background: transparent; }
+  .muted { color: var(--dim); font-size: 13px; }
+  .lamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .lamp { text-align: center; border-radius: 10px; padding: 12px 6px; background: #272b33; border: 2px solid transparent; transition: background .1s; }
+  .lamp b { display: block; font-size: 30px; line-height: 1.2; }
+  .lamp small { display: block; color: var(--dim); font-size: 12px; min-height: 1.5em; }
+  .lamp.on { background: #1d3b2a; border-color: var(--ok); }
+  .lamp.on b { color: var(--ok); }
+  .lamp.fire { background: #3d2417; border-color: var(--accent); }
+  .lamp.fire b { color: var(--accent); }
+  #preview { width: 100%; aspect-ratio: 16 / 9; display: block; background: #0d0f12; border-radius: 6px; }
+  .btngrid { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .btngrid span { min-width: 34px; padding: 4px 6px; text-align: center; border-radius: 5px; background: #2b303a; font-size: 12px; }
+  .btngrid span.on { background: var(--ok); color: #111; font-weight: 700; }
+  .assign { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 10px; align-items: center; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; }
+  kbd { display: inline-block; min-width: 64px; text-align: center; padding: 4px 8px; border-radius: 5px;
+    background: #2b303a; border: 1px solid #444; border-bottom-width: 3px; font-family: inherit; }
+  kbd.on { background: var(--ok); color: #111; border-color: #1f9d55; }
+  #checklist { list-style: none; padding: 0; margin: 0; }
+  #checklist li { padding: 4px 0 4px 28px; position: relative; color: var(--dim); }
+  #checklist li::before { content: "○"; position: absolute; left: 4px; }
+  #checklist li.done { color: var(--text); }
+  #checklist li.done::before { content: "✔"; color: var(--ok); }
+  #flash { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); background: var(--accent); color: #fff;
+    font-size: 36px; font-weight: 700; padding: 18px 40px; border-radius: 14px; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  #flash.show { opacity: 1; transition: none; }
+  ol.steps { margin: 0; padding-left: 20px; color: var(--dim); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>●</span> 滅火器體驗｜設備測試</h1>
+  <div id="env"></div>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <div class="toolbar">
+        <button id="btnCam" class="primary">啟動攝影機</button>
+        <select id="camSel" hidden title="選擇攝影機"></select>
+        <label><input type="checkbox" id="showMask" checked> 顯示偵測到的顏色</label>
+        <span class="muted" id="camRes"></span>
+        <span class="muted" id="fps"></span>
+      </div>
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="hint" id="camHint">按「啟動攝影機」開始<br>瀏覽器詢問是否允許使用攝影機時，請按「允許」</div>
+      </div>
+      <div class="calib">
+        <div>標記顏色：<span id="swatch"></span> <span id="colorText">尚未設定。把噴嘴上的綠色標記拿到鏡頭前，在畫面上<b>點一下標記</b>。</span></div>
+        <label>顏色容許範圍 <input type="range" id="tol" min="5" max="60"> <span id="tolVal"></span></label>
+        <label>最小面積 <input type="range" id="minPx" min="5" max="300"> <span id="minPxVal"></span></label>
+        <div class="muted">偵測範圍太小（標記追不到）→ 調大容許範圍；背景或衣服也被偵測到 → 調小容許範圍、調大最小面積。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>使用步驟</h2>
+      <ol class="steps">
+        <li>插上 USB 攝影機和滅火器的 USB 線，再打開這個檔案（用 Chrome 或 Edge）。</li>
+        <li>按「啟動攝影機」，允許使用攝影機。有多支攝影機時，從下拉選單選外接的那支。</li>
+        <li>拿噴嘴到鏡頭前，在畫面上點一下綠色標記，看粉紅色區域是否只蓋住標記。</li>
+        <li>按滅火器握把、拔插銷，讓系統抓到手把；再用「設定」指定哪個按鈕是「壓」、哪個是「拉」。</li>
+        <li>測鍵盤備援：按住空白鍵、按 P、按 Enter。</li>
+        <li>右下角清單全部打勾，就代表這台電腦可以用。設定會自動記住。</li>
+      </ol>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>目前狀態</h2>
+      <div class="lamps">
+        <div class="lamp" id="lampPull"><b>拉</b><small id="pullText">插銷在</small></div>
+        <div class="lamp" id="lampAim"><b>瞄</b><small id="aimText">未偵測</small></div>
+        <div class="lamp" id="lampPress"><b>壓</b><small id="pressText">放開</small></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>瞄準預覽（模擬電視畫面）</h2>
+      <canvas id="preview" width="320" height="180"></canvas>
+      <div class="muted" id="aimInfo">—</div>
+    </div>
+
+    <div class="card">
+      <h2>滅火器開關（USB 編碼器）</h2>
+      <div id="padStatus" class="muted">未偵測到。插上後請按一下握把（瀏覽器要先收到一次按壓才會顯示）。</div>
+      <div class="btngrid" id="btnGrid"></div>
+      <div class="assign">
+        <span>壓（握把）</span><span id="pressAssign" class="muted">未設定</span><button id="learnPress">設定</button>
+        <span>拉（插銷）</span><span id="pullAssign" class="muted">未設定</span><button id="learnPull">設定</button>
+      </div>
+      <p class="muted" id="learnHint" hidden></p>
+    </div>
+
+    <div class="card">
+      <h2>鍵盤備援（工作人員用）</h2>
+      <div class="keys">
+        <kbd id="kSpace">空白鍵</kbd><span>按住 = 噴射（壓）</span>
+        <kbd id="kP">P</kbd><span>切換插銷拔出（拉）</span>
+        <kbd id="kEnter">Enter</kbd><span>開始／下一位（重設插銷）</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>檢查清單</h2>
+      <ul id="checklist">
+        <li data-k="cam">攝影機已開啟</li>
+        <li data-k="track">追蹤得到綠色標記</li>
+        <li data-k="pad">偵測到 USB 編碼器</li>
+        <li data-k="press">握把按壓有反應</li>
+        <li data-k="pull">拔插銷有反應</li>
+        <li data-k="space">鍵盤備援：空白鍵</li>
+        <li data-k="pkey">鍵盤備援：P 鍵</li>
+      </ul>
+      <p><button id="btnReset">清除所有設定</button></p>
+    </div>
+  </aside>
+</main>
+<div id="flash">▶ 開始／下一位</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+// ---------- 設定（自動記在這台電腦的瀏覽器） ----------
+const STORE_KEY = 'fx-device-test-v1';
+const DEFAULTS = { hue: null, sat: 0, val: 0, rgb: null, tol: 20, minPx: 20,
+  pressBtn: null, pullBtn: null, pullInvert: false, camId: '' };
+let cfg = Object.assign({}, DEFAULTS);
+try { Object.assign(cfg, JSON.parse(localStorage.getItem(STORE_KEY) || '{}')); } catch (e) {}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) {} }
+
+const checks = { cam: false, track: false, pad: false, press: false, pull: false, space: false, pkey: false };
+
+// ---------- 環境資訊 ----------
+(function showEnv() {
+  const ua = navigator.userAgent;
+  const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : '其他瀏覽器（建議改用 Chrome 或 Edge）';
+  $('env').textContent = `瀏覽器：${br}｜可使用攝影機：${window.isSecureContext && navigator.mediaDevices ? '是' : '否'}`;
+})();
+
+// ---------- 攝影機 ----------
+const video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d');
+const proc = document.createElement('canvas');
+const pctx = proc.getContext('2d', { willReadFrequently: true });
+let PW = 160, PH = 90;           // 縮小後再分析，速度快很多
+let stream = null, lastData = null, mask = null;
+const track = { found: false, x: 0.5, y: 0.5, count: 0 };
+
+function camMsg(text, isErr) {
+  const h = $('camHint');
+  h.innerHTML = text; h.hidden = false; h.classList.toggle('err', !!isErr);
+}
+
+function camErrorText(e) {
+  switch (e.name) {
+    case 'NotAllowedError': return '攝影機被拒絕使用。<br>請點網址列左側的圖示，把「攝影機」改成允許後重新整理；<br>若無法更改，可能被公司政策封鎖，請洽 IT。';
+    case 'NotFoundError': return '找不到攝影機，請確認 USB 攝影機已插好。';
+    case 'NotReadableError': return '攝影機被其他程式佔用（例如 Teams、視訊會議），請先關閉它們。';
+    default: return '攝影機無法啟動：' + e.name + ' ' + (e.message || '');
+  }
+}
+
+async function startCam(deviceId) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camMsg('這個瀏覽器無法使用攝影機，請改用 Chrome 或 Edge 開啟這個檔案。', true);
+    return;
+  }
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  const size = { width: { ideal: 1280 }, height: { ideal: 720 } };
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: deviceId ? Object.assign({ deviceId: { exact: deviceId } }, size) : size, audio: false });
+  } catch (e) {
+    // 記住的那支攝影機不在了，就改用預設的
+    if (deviceId && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) return startCam('');
+    camMsg(camErrorText(e), true);
+    return;
+  }
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  cfg.camId = stream.getVideoTracks()[0].getSettings().deviceId || '';
+  save();
+  await listCams(cfg.camId);
+  $('camHint').hidden = true;
+  $('btnCam').textContent = '重新啟動攝影機';
+  checks.cam = true;
+}
+
+async function listCams(current) {
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+  const sel = $('camSel');
+  sel.innerHTML = '';
+  devs.forEach((d, i) => {
+    const o = document.createElement('option');
+    o.value = d.deviceId;
+    o.textContent = d.label || `攝影機 ${i + 1}`;
+    o.selected = d.deviceId === current;
+    sel.appendChild(o);
+  });
+  sel.hidden = devs.length === 0;
+}
+
+video.addEventListener('loadedmetadata', () => {
+  const vw = video.videoWidth || 16, vh = video.videoHeight || 9;
+  PH = Math.round(PW * vh / vw);
+  proc.width = PW; proc.height = PH;
+  $('stage').style.aspectRatio = `${vw} / ${vh}`;
+  $('camRes').textContent = `解析度 ${vw}×${vh}`;
+});
+
+$('btnCam').addEventListener('click', () => startCam(cfg.camId));
+$('camSel').addEventListener('change', e => startCam(e.target.value));
+
+// ---------- 顏色追蹤 ----------
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d > 0) {
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+  }
+  return { h, s: mx === 0 ? 0 : d / mx, v: mx };
+}
+
+function processFrame() {
+  if (video.readyState < 2 || !video.videoWidth) return;
+  pctx.drawImage(video, 0, 0, PW, PH);
+  lastData = pctx.getImageData(0, 0, PW, PH).data;
+  if (cfg.hue == null) { track.found = false; return; }
+
+  const d = lastData, n = PW * PH;
+  if (!mask || mask.length !== n) mask = new Uint8Array(n);
+  const sMin = Math.max(0.2, cfg.sat * 0.5), vMin = Math.max(0.15, cfg.val * 0.45);
+  let sx = 0, sy = 0, c = 0;
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const r = d[p] / 255, g = d[p + 1] / 255, b = d[p + 2] / 255;
+    const mx = Math.max(r, g, b), df = mx - Math.min(r, g, b);
+    let hit = 0;
+    if (mx >= vMin && df > 0 && df / mx >= sMin) {
+      let h = mx === r ? ((g - b) / df) % 6 : mx === g ? (b - r) / df + 2 : (r - g) / df + 4;
+      h *= 60; if (h < 0) h += 360;
+      let dh = Math.abs(h - cfg.hue); if (dh > 180) dh = 360 - dh;
+      if (dh <= cfg.tol) { hit = 1; sx += i % PW; sy += (i / PW) | 0; c++; }
+    }
+    mask[i] = hit;
+  }
+  track.count = c;
+  if (c >= cfg.minPx) {
+    const nx = 1 - (sx / c + 0.5) / PW;   // 左右鏡像：體驗者往右，畫面也往右
+    const ny = (sy / c + 0.5) / PH;
+    if (track.found) { track.x += (nx - track.x) * 0.5; track.y += (ny - track.y) * 0.5; }
+    else { track.x = nx; track.y = ny; }
+    track.found = true;
+    checks.track = true;
+  } else {
+    track.found = false;
+  }
+}
+
+overlay.addEventListener('click', e => {
+  if (!lastData) return;
+  const r = overlay.getBoundingClientRect();
+  const px = Math.floor((1 - (e.clientX - r.left) / r.width) * PW);
+  const py = Math.floor((e.clientY - r.top) / r.height * PH);
+  let R = 0, G = 0, B = 0, n = 0;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const x = px + dx, y = py + dy;
+    if (x < 0 || y < 0 || x >= PW || y >= PH) continue;
+    const p = (y * PW + x) * 4;
+    R += lastData[p]; G += lastData[p + 1]; B += lastData[p + 2]; n++;
+  }
+  if (!n) return;
+  R /= n; G /= n; B /= n;
+  const hsv = rgbToHsv(R, G, B);
+  if (hsv.s < 0.25 || hsv.v < 0.15) {
+    $('colorText').textContent = '這個顏色太淡或太暗，不好追蹤。請換更鮮豔的色紙（螢光綠、桃紅），再點一次。';
+    return;
+  }
+  cfg.hue = hsv.h; cfg.sat = hsv.s; cfg.val = hsv.v; cfg.rgb = [R | 0, G | 0, B | 0];
+  save();
+  showColor();
+});
+
+function showColor() {
+  if (cfg.hue == null) return;
+  $('swatch').style.background = `rgb(${cfg.rgb.join(',')})`;
+  $('colorText').textContent = `已設定（色相 ${Math.round(cfg.hue)}°）。要換顏色就在畫面上再點一次。`;
+}
+
+function bindRange(id, key, fmt) {
+  const el = $(id);
+  el.value = cfg[key];
+  const show = () => { $(id + 'Val').textContent = fmt(cfg[key]); };
+  el.addEventListener('input', () => { cfg[key] = +el.value; save(); show(); });
+  show();
+}
+bindRange('tol', 'tol', v => `±${v}°`);
+bindRange('minPx', 'minPx', v => `${v} 點`);
+
+// ---------- 畫面繪製 ----------
+function drawOverlay() {
+  const r = overlay.getBoundingClientRect();
+  const w = Math.round(r.width), h = Math.round(r.height);
+  if (overlay.width !== w || overlay.height !== h) { overlay.width = w; overlay.height = h; }
+  octx.clearRect(0, 0, w, h);
+  if ($('showMask').checked && mask && cfg.hue != null) {
+    octx.fillStyle = 'rgba(255, 0, 200, 0.55)';
+    const cw = w / PW, ch = h / PH;
+    for (let i = 0; i < mask.length; i++) {
+      if (!mask[i]) continue;
+      octx.fillRect((PW - 1 - (i % PW)) * cw, ((i / PW) | 0) * ch, cw + 0.5, ch + 0.5);
+    }
+  }
+  if (track.found) {
+    const x = track.x * w, y = track.y * h;
+    octx.strokeStyle = '#2ecc71'; octx.lineWidth = 3;
+    octx.beginPath(); octx.arc(x, y, 18, 0, Math.PI * 2); octx.stroke();
+    octx.beginPath(); octx.moveTo(x - 28, y); octx.lineTo(x + 28, y); octx.moveTo(x, y - 28); octx.lineTo(x, y + 28); octx.stroke();
+  }
+}
+
+const pv = $('preview'), pvctx = pv.getContext('2d');
+function drawPreview(pressing) {
+  const w = pv.width, h = pv.height;
+  pvctx.fillStyle = '#0d0f12'; pvctx.fillRect(0, 0, w, h);
+  // 低處區域（之後火源底部大概在這裡）
+  pvctx.fillStyle = 'rgba(255,107,44,0.12)'; pvctx.fillRect(0, h * 0.6, w, h * 0.4);
+  pvctx.setLineDash([5, 5]); pvctx.strokeStyle = 'rgba(255,107,44,0.6)';
+  pvctx.beginPath(); pvctx.moveTo(0, h * 0.6); pvctx.lineTo(w, h * 0.6); pvctx.stroke(); pvctx.setLineDash([]);
+  pvctx.fillStyle = 'rgba(255,107,44,0.8)'; pvctx.font = '12px sans-serif'; pvctx.fillText('低處（火源底部）', 8, h * 0.6 + 16);
+  if (!track.found) {
+    pvctx.fillStyle = '#666'; pvctx.fillText('沒有追蹤到標記', w / 2 - 42, h / 2);
+    $('aimInfo').textContent = '—';
+    return;
+  }
+  const x = track.x * w, y = track.y * h;
+  if (pressing) {
+    pvctx.fillStyle = 'rgba(255,255,255,0.35)';
+    pvctx.beginPath(); pvctx.arc(x, y, 22, 0, Math.PI * 2); pvctx.fill();
+  }
+  pvctx.fillStyle = '#2ecc71';
+  pvctx.beginPath(); pvctx.arc(x, y, 7, 0, Math.PI * 2); pvctx.fill();
+  const low = track.y > 0.6;
+  $('aimInfo').textContent = `水平 ${Math.round(track.x * 100)}%｜高度 ${Math.round((1 - track.y) * 100)}%｜${low ? '✔ 瞄準低處' : '位置偏高'}｜偵測面積 ${track.count} 點`;
+}
+
+// ---------- USB 編碼器（瀏覽器當作遊戲手把） ----------
+let learn = null, learnBase = null, btnEls = [];
+
+function getPad() {
+  if (!navigator.getGamepads) return null;
+  for (const g of navigator.getGamepads()) if (g) return g;
+  return null;
+}
+
+function buildBtnGrid(n) {
+  const grid = $('btnGrid');
+  grid.innerHTML = '';
+  btnEls = [];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    s.textContent = i + 1;
+    grid.appendChild(s);
+    btnEls.push(s);
+  }
+}
+
+function updateAssignUI() {
+  $('pressAssign').textContent = cfg.pressBtn == null ? '未設定' : `按鈕 ${cfg.pressBtn + 1}`;
+  $('pullAssign').textContent = cfg.pullBtn == null ? '未設定' : `按鈕 ${cfg.pullBtn + 1}`;
+  $('learnPress').classList.toggle('learning', learn === 'press');
+  $('learnPull').classList.toggle('learning', learn === 'pull');
+  $('learnPress').textContent = learn === 'press' ? '等待中…' : '設定';
+  $('learnPull').textContent = learn === 'pull' ? '等待中…' : '設定';
+  const hint = $('learnHint');
+  hint.hidden = !learn;
+  if (learn === 'press') hint.textContent = '請按一下滅火器握把。（按「設定」可取消）';
+  if (learn === 'pull') hint.textContent = '請確認插銷是插著的，然後把插銷拔出來。（按「設定」可取消）';
+}
+
+function startLearn(kind) {
+  learn = learn === kind ? null : kind;
+  learnBase = null;
+  updateAssignUI();
+}
+$('learnPress').addEventListener('click', () => startLearn('press'));
+$('learnPull').addEventListener('click', () => startLearn('pull'));
+
+function pollPad() {
+  const st = { press: false, pinIn: null };
+  const gp = getPad();
+  if (!gp) return st;
+  checks.pad = true;
+  $('padStatus').textContent = `已連線：${gp.id}`;
+  const pressed = gp.buttons.map(b => b.pressed || b.value > 0.5);
+  if (btnEls.length !== pressed.length) buildBtnGrid(pressed.length);
+  pressed.forEach((p, i) => {
+    btnEls[i].classList.toggle('on', p);
+    btnEls[i].textContent = (i + 1) + (i === cfg.pressBtn ? ' 壓' : i === cfg.pullBtn ? ' 拉' : '');
+  });
+
+  if (learn) {
+    if (!learnBase || learnBase.length !== pressed.length) learnBase = pressed.slice();
+    const i = pressed.findIndex((p, k) => p !== learnBase[k]);
+    if (i >= 0) {
+      if (learn === 'press') {
+        cfg.pressBtn = i;
+        if (cfg.pullBtn === i) cfg.pullBtn = null;
+      } else {
+        cfg.pullBtn = i;
+        // 插銷插著時開關若是「按下」，就不用反轉；反之則反轉
+        cfg.pullInvert = !learnBase[i];
+        if (cfg.pressBtn === i) cfg.pressBtn = null;
+      }
+      save();
+      learn = null; learnBase = null;
+      updateAssignUI();
+    }
+  }
+
+  if (cfg.pressBtn != null && cfg.pressBtn < pressed.length) st.press = pressed[cfg.pressBtn];
+  if (cfg.pullBtn != null && cfg.pullBtn < pressed.length) {
+    const v = pressed[cfg.pullBtn];
+    st.pinIn = cfg.pullInvert ? !v : v;
+  }
+  return st;
+}
+
+// ---------- 鍵盤備援 ----------
+const kb = { space: false, pulled: false };
+let flashTimer = 0;
+addEventListener('keydown', e => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    kb.space = true; checks.space = true;
+  } else if (e.code === 'KeyP' && !e.repeat) {
+    kb.pulled = !kb.pulled; checks.pkey = true;
+    $('kP').classList.add('on'); setTimeout(() => $('kP').classList.remove('on'), 150);
+  } else if (e.code === 'Enter' && !e.repeat) {
+    e.preventDefault();
+    kb.pulled = false;
+    $('kEnter').classList.add('on'); setTimeout(() => $('kEnter').classList.remove('on'), 150);
+    const f = $('flash');
+    f.classList.add('show');
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => f.classList.remove('show'), 600);
+  }
+});
+addEventListener('keyup', e => {
+  if (e.code === 'Space') { e.preventDefault(); kb.space = false; }
+});
+addEventListener('blur', () => { kb.space = false; });
+
+// ---------- 主迴圈 ----------
+let frames = 0, fpsT = performance.now();
+function setLamp(id, cls, on) {
+  const el = $(id);
+  el.classList.toggle(cls, on);
+}
+
+function loop() {
+  processFrame();
+  const pad = pollPad();
+
+  const padPulled = pad.pinIn === false;
+  const pulled = kb.pulled || padPulled;
+  const pressing = kb.space || pad.press;
+  if (pad.press) checks.press = true;
+  if (padPulled) checks.pull = true;
+
+  setLamp('lampPull', 'on', pulled);
+  $('pullText').textContent = pulled ? `已拉開（${padPulled ? '插銷開關' : '鍵盤 P'}）` : '插銷在';
+  setLamp('lampAim', 'on', track.found);
+  $('aimText').textContent = track.found ? (track.y > 0.6 ? '低處 ✔' : '追蹤中') : '未偵測';
+  setLamp('lampPress', 'fire', pressing);
+  $('pressText').textContent = pressing ? `噴射中（${pad.press ? '握把' : '空白鍵'}）` : '放開';
+  $('kSpace').classList.toggle('on', kb.space);
+
+  drawOverlay();
+  drawPreview(pressing);
+
+  for (const li of $('checklist').children) li.classList.toggle('done', !!checks[li.dataset.k]);
+
+  frames++;
+  const now = performance.now();
+  if (now - fpsT >= 1000) {
+    $('fps').textContent = checks.cam ? `${frames} FPS` : '';
+    frames = 0; fpsT = now;
+  }
+  requestAnimationFrame(loop);
+}
+
+$('btnReset').addEventListener('click', () => {
+  const camId = cfg.camId;
+  cfg = Object.assign({}, DEFAULTS, { camId });
+  save();
+  $('tol').value = cfg.tol; $('tolVal').textContent = `±${cfg.tol}°`;
+  $('minPx').value = cfg.minPx; $('minPxVal').textContent = `${cfg.minPx} 點`;
+  $('swatch').style.background = 'transparent';
+  $('colorText').textContent = '尚未設定。把噴嘴上的綠色標記拿到鏡頭前，在畫面上點一下標記。';
+  mask = null;
+  updateAssignUI();
+});
+
+showColor();
+updateAssignUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
