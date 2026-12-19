@@ -192,7 +192,7 @@
 - 綠光是 **Class 3R（4～5 mW）**，手冊要求只能對著面板照。我們面對電視和多人，仍以 Class 2 為準。
 - 我們的差異：用一般大螢幕加攝影機看可見光點。`02_雷射光點測試.html` 只認**小光點**，如果改用光圈雷射，要改寫偵測方式（找圓心）。
 
-**參考文件**：存在 Mac 的 `參考資料/`。這些是第三方版權文件，已用 `.gitignore` 排除，**不要上傳**。其他電腦要用時從原網址下載：
+**參考文件**：存在 Mac 的 `BullEx_參考資料/`。這些是第三方版權文件，已用 `.gitignore` 排除，**不要上傳**。其他電腦要用時從原網址下載：
 
 - [使用手冊 v3.0（2019，48 頁）](https://foppa.ch/wp-content/shopbilder/bedienungsanleitung_bullseye_en_f.pdf)：最完整，含規格、操作、火災類別
 - [產品型錄（2024）](https://3475623.fs1.hubspotusercontent-na1.net/hubfs/3475623/Brochures/LION%20BullsEye%20Product%20Sheet_Draft_NewLayout_01-2024.pdf)：雷射規格
