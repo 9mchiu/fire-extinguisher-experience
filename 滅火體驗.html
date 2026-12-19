@@ -52,7 +52,10 @@
   #loginMsg { min-height: 1.6em; margin: .6em 0 0; }
   #score { font-size: 6em; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
   #grade { font-size: 1.6em; font-weight: 700; color: #ffb02e; margin: .2em 0 .6em; }
-  #clear { align-self: flex-end; background: none; color: #aab0b6; text-decoration: underline; margin-top: 1em; }
+  #admin { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .8em; margin-top: 1.6em; color: #c9ced3; }
+  #admin button { background: #2c333a; color: #f2f0ea; padding: .5em 1em; border-radius: .4em; }
+  #admin #clear { background: none; text-decoration: underline; color: #c9ced3; }
+  .warn { color: #ffb02e; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -75,9 +78,9 @@
         <p id="loginMsg"></p>
         <div class="btns"><button id="bGuest">訪客試玩（不計排名）</button></div>
       </div>
-      <div><h2>排行榜</h2><table id="board1"></table></div>
+      <div><h2 id="b1Title"></h2><table id="board1"></table></div>
     </div>
-    <button id="clear">清除排行榜和名單</button>
+    <div id="admin"><span id="info"></span><button id="export">匯出 Excel</button><button id="newRound">開始新一輪</button><button id="clear">清除全部紀錄</button></div>
   </div>
   <div id="name1" class="panel" hidden>
     <h1>第一次玩？取個暱稱</h1>
@@ -100,7 +103,7 @@
         <table id="detail"></table>
         <div class="btns"><button id="bNextP" class="main">下一位（Enter）</button><button id="bAgain">再玩一次</button><button id="bMenu2">換景象</button></div>
       </div>
-      <div><h2>排行榜</h2><table id="board2"></table></div>
+      <div><h2 id="b2Title"></h2><table id="board2"></table></div>
     </div>
   </div>
 </div>
@@ -313,7 +316,10 @@ function menu() { mode = 'menu'; input.press = false; $('hello').textContent = p
 function finish() {
   mode = 'done'; input.press = false;
   const d = scoring({ time, hit: hitT, spray: sprayT, swept: fires.filter(f => f.sw >= 2).length, pinFirst, aimFirst });
-  if (player) { db.rec.push({ id: player.id, score: d.total, time: +time.toFixed(1), scene: SCENES[cur].name }); trim(); save(); }
+  if (player) {
+    db.rec.push({ id: player.id, round: db.round, at: Date.now(), scene: SCENES[cur].name, time: +time.toFixed(1), score: d.total, grade: d.grade, part: [d.time, d.aim, d.sweep, d.order] });
+    save();
+  }
   $('dWho').textContent = `${player ? player.name : '訪客'}｜${SCENES[cur].name}`;
   $('score').textContent = d.total; $('grade').textContent = d.grade;
   rows($('detail'), [[`速度（${time.toFixed(1)} 秒）`, `${d.time}／40`], [`準度（${Math.round(100 * hitT / Math.max(sprayT, .001))}%）`, `${d.aim}／30`],
@@ -323,22 +329,80 @@ function finish() {
 
 // ==================== 玩家與排行榜（只存在這台電腦的瀏覽器） ====================
 const KEY = 'fx-game-v1';
-let db = { names: {}, rec: [] };
-try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.names && Array.isArray(v.rec)) db = v; } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
-function best() { // 每人只取最高分；同分比時間
-  const m = {}; for (const r of db.rec) { const b = m[r.id]; if (!b || r.score > b.score || (r.score === b.score && r.time < b.time)) m[r.id] = r; }
+const KEEP = 3;   // 最多保留幾輪
+const empty = () => ({ names: {}, rec: [], round: 1 });
+let db = empty(), saveOk = true;
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.names && Array.isArray(v.rec)) db = { ...empty(), ...v }; } catch (e) {}
+for (const r of db.rec) r.round = r.round || 1;   // 舊版紀錄算第 1 輪
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); saveOk = true; } catch (e) { saveOk = false; } return saveOk; }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // 請瀏覽器不要自動清掉
+function newRound() {
+  const n = db.rec.filter(r => r.round === db.round).length, drop = db.rec.filter(r => r.round <= db.round + 1 - KEEP).length;
+  if (!n) return alert('這一輪還沒有紀錄，不需要開始新一輪。');
+  if (!confirm(`要結束第 ${db.round} 輪，開始第 ${db.round + 1} 輪嗎？排行榜會重新開始。` + (drop ? `\n\n最多保留 ${KEEP} 輪，最舊一輪的 ${drop} 筆紀錄會被刪除。還沒匯出的話，請先按「取消」再匯出 Excel。` : ''))) return;
+  db.round++;
+  db.rec = db.rec.filter(r => r.round > db.round - KEEP);
+  const used = new Set(db.rec.map(r => r.id));
+  for (const id of Object.keys(db.names)) if (!used.has(id)) delete db.names[id];
+  save(); login();
+}
+function best() { // 只看這一輪，每人取最高分；同分比時間
+  const m = {}; for (const r of db.rec) { if (r.round !== db.round) continue; const b = m[r.id]; if (!b || r.score > b.score || (r.score === b.score && r.time < b.time)) m[r.id] = r; }
   return Object.values(m).sort((a, b) => b.score - a.score || a.time - b.time);
 }
-const trim = () => { if (db.rec.length > 2000) db.rec = best(); };
 function rows(tb, list, mine = -1) { tb.replaceChildren(...list.map((r, i) => { const tr = document.createElement('tr'); if (i === mine) tr.className = 'me'; for (const v of r) { const td = document.createElement('td'); td.textContent = v; tr.append(td); } return tr; })); }
 function board(tb) {
+  $('b1Title').textContent = $('b2Title').textContent = `排行榜（第 ${db.round} 輪）`;
+  $('info').textContent = saveOk ? `已存 ${db.rec.length} 筆` : '無法儲存紀錄，請改用一般視窗開啟，不要用無痕模式';
+  $('info').className = saveOk ? '' : 'warn'; $('export').disabled = !db.rec.length;
   const all = best(), me = player ? all.findIndex(r => r.id === player.id) : -1, line = (r, i) => [i + 1, db.names[r.id], r.scene, `${r.time} 秒`, `${r.score} 分`];
   const list = all.slice(0, 8).map(line); if (me >= 8) list.push(line(all[me], me));
   rows(tb, list.length ? list : [['還沒有紀錄，來當第一位', '']], me >= 8 ? 8 : me);
 }
 let pending = '';
 function login() { mode = 'login'; player = null; buf = ''; input.press = false; $('card').textContent = '等待刷卡'; $('loginMsg').textContent = ''; board($('board1')); show('login'); }
+// ==================== 匯出 Excel（直接產生 .xlsx，不需要外部程式） ====================
+function zip(files) { // 不壓縮的 ZIP
+  const enc = new TextEncoder(), out = [], dir = []; let pos = 0;
+  const crc = b => { let c = -1; for (const v of b) { c ^= v; for (let k = 0; k < 8; k++) c = c & 1 ? c >>> 1 ^ 0xEDB88320 : c >>> 1; } return ~c >>> 0; };
+  const le = (...p) => { const a = []; for (const [v, n] of p) for (let i = 0; i < n; i++) a.push(v >>> 8 * i & 255); return new Uint8Array(a); };
+  for (const [name, text] of files) {
+    const n = enc.encode(name), d = enc.encode(text), h = [[20, 2], [0, 2], [0, 2], [0, 2], [33, 2], [crc(d), 4], [d.length, 4], [d.length, 4], [n.length, 2], [0, 2]];
+    out.push(le([0x04034b50, 4], ...h), n, d);
+    dir.push(le([0x02014b50, 4], [20, 2], ...h, [0, 2], [0, 2], [0, 2], [0, 4], [pos, 4]), n);
+    pos += 30 + n.length + d.length;
+  }
+  const size = dir.reduce((s, b) => s + b.length, 0);
+  return new Blob([...out, ...dir, le([0x06054b50, 4], [0, 4], [files.length, 2], [files.length, 2], [size, 4], [pos, 4], [0, 2])], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function workbook() {
+  const esc = s => String(s).replace(/[\x00-\x1f]/g, '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const txt = (v, s = 0) => v == null ? '<c/>' : `<c t="inlineStr" s="${s}"><is><t>${esc(v)}</t></is></c>`, num = (v, s = 0) => v == null ? '<c/>' : `<c s="${s}"><v>${v}</v></c>`;
+  const cols = [['輪次', 7], ['卡號', 20], ['暱稱', 16], ['體驗日期', 13], ['體驗時間', 11], ['景象', 12], ['用時（秒）', 12], ['分數', 8], ['等級', 18], ['速度（40）', 12], ['準度（30）', 12], ['掃射（20）', 12], ['順序（10）', 12]];
+  const body = db.rec.map(r => {
+    let day = null, clk = null;
+    if (r.at) { const a = new Date(r.at); day = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) / 864e5 + 25569; clk = (a.getHours() * 3600 + a.getMinutes() * 60 + a.getSeconds()) / 86400; }
+    const pt = r.part || [];   // 卡號存成文字，開頭的 0 才不會不見
+    return '<row>' + num(r.round) + txt(r.id, 4) + txt(db.names[r.id]) + num(day, 2) + num(clk, 3) + txt(r.scene) + num(r.time, 5) + num(r.score) + txt(r.grade) + [0, 1, 2, 3].map(i => num(pt[i])).join('') + '</row>';
+  }).join('');
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', M = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = 'http://schemas.openxmlformats.org/package/2006', O = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  return zip([
+    ['[Content_Types].xml', `${X}<Types xmlns="${P}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${O}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${O}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${O}styles+xml"/></Types>`],
+    ['_rels/.rels', `${X}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${X}<workbook xmlns="${M}" xmlns:r="${R}"><sheets><sheet name="體驗紀錄" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${X}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `${X}<styleSheet xmlns="${M}"><numFmts count="3"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="165" formatCode="hh:mm:ss"/><numFmt numFmtId="166" formatCode="0.0"/></numFmts><fonts count="2"><font><sz val="12"/><name val="Microsoft JhengHei"/></font><font><b/><sz val="12"/><name val="Microsoft JhengHei"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6">${[[0, 0], [0, 1], [164, 0], [165, 0], [49, 0], [166, 0]].map(([n, f]) => `<xf numFmtId="${n}" fontId="${f}" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>`).join('')}</cellXfs></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', `${X}<worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c[1]}" customWidth="1"/>`).join('')}</cols><sheetData><row>${cols.map(c => txt(c[0], 1)).join('')}</row>${body}</sheetData><autoFilter ref="A1:M${db.rec.length + 1}"/></worksheet>`]
+  ]);
+}
+function exportExcel() {
+  const d = new Date(), p = n => String(n).padStart(2, '0'), a = document.createElement('a');
+  a.href = URL.createObjectURL(workbook());
+  a.download = `滅火體驗紀錄_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.xlsx`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
 function swipe(id) {
   if (mode === 'play' || mode === 'name') return;   // 遊戲中誤刷不處理
   if (id.length < 4) { $('card').textContent = '等待刷卡'; $('loginMsg').textContent = '號碼太短，請再刷一次。'; return; }
@@ -497,8 +561,9 @@ $('bMenu').onclick = $('bMenu2').onclick = menu;
 $('bNextP').onclick = $('bOut').onclick = e => { e.currentTarget.blur(); login(); };
 $('bGuest').onclick = e => { e.currentTarget.blur(); player = null; menu(); };
 $('bName').onclick = setName;
-$('clear').onclick = e => { e.currentTarget.blur(); if (confirm('要清除這台電腦上的所有分數和名單嗎？清除後無法復原。')) { db = { names: {}, rec: [] }; save(); login(); } };
-$('bAgain').onclick = () => start(cur);
+$('export').onclick = e => { e.currentTarget.blur(); exportExcel(); };
+$('newRound').onclick = e => { e.currentTarget.blur(); newRound(); };
+$('clear').onclick = e => { e.currentTarget.blur(); if (confirm(`要刪除這台電腦上全部 ${db.rec.length} 筆紀錄和名單嗎？刪除後無法復原，需要的話請先匯出 Excel。`)) { db = empty(); save(); login(); } };
 
 // 選單縮圖
 SCENES.forEach((s, i) => {
