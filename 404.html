@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>找不到網頁</title>
+<script>
+  // 檔名改過，舊網址自動轉到新檔名
+  const moved = {
+    '設備測試說明.html': '00_設備測試說明.html',
+    '雷射光點測試.html': '02_雷射光點測試.html',
+    '設備測試.html': '01_設備測試.html',
+    '滅火體驗.html': '03_正式_滅火體驗.html'
+  };
+  const to = moved[decodeURIComponent(location.pathname.split('/').pop())];
+  if (to) location.replace('/fire-extinguisher-experience/' + encodeURIComponent(to) + location.search + location.hash);
+</script>
+</head>
+<body><p>找不到這個網頁。<a href="/fire-extinguisher-experience/">回首頁</a></p></body>
+</html>
