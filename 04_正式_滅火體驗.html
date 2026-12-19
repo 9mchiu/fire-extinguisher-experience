@@ -60,6 +60,16 @@
   #loginMsg { min-height: 1.6em; margin: .6em 0 0; }
   #score { font-size: 6em; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
   #grade { font-size: 1.6em; font-weight: 700; color: #ffb02e; margin: .2em 0 .6em; }
+  #demoTag { position: absolute; left: 50%; bottom: 1.6cqw; transform: translateX(-50%); background: #ffb02e; color: #15110a; font-weight: 700; padding: .3em 1em; border-radius: .4em; font-size: max(12px, 1.5cqw); pointer-events: none; z-index: 5; }
+  #resized { position: absolute; left: 0; right: 0; top: 0; background: #ffb02e; color: #15110a; font-weight: 700; padding: .5em; text-align: center; z-index: 6; font-size: max(12px, 1.6cqw); }
+  #setup .cols { grid-template-columns: 1fr 1.1fr; }
+  #view { position: relative; background: #000; aspect-ratio: 16 / 9; border-radius: .4em; overflow: hidden; display: grid; place-items: center; text-align: center; color: #c9ced3; }
+  #view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #setup ol { margin: 0; padding-left: 1.4em; } #setup li { margin-bottom: .5em; } #setup.panel { padding-top: 2cqw; padding-bottom: 2cqw; }
+  #setup button, #setup select { background: #2c333a; color: #f2f0ea; border: 0; font: inherit; padding: .45em .9em; border-radius: .4em; max-width: 100%; margin: .3em .3em 0 0; }
+  #setup button.main { background: #ffb02e; color: #15110a; font-weight: 700; } #setup button:disabled { opacity: .4; cursor: not-allowed; }
+  #camMsg, #calMsg, #spotMsg { display: block; color: #c9ced3; min-height: 1.5em; } #spotMsg.ok { color: #7db4ff; font-weight: 700; }
+  #spot { position: absolute; width: 7cqw; height: 7cqw; margin: -3.5cqw 0 0 -3.5cqw; border: .5cqw solid #3050ff; border-radius: 50%; pointer-events: none; z-index: 4; }
   #admin { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .8em; margin-top: 1.6em; color: #c9ced3; }
   #admin button { background: #2c333a; color: #f2f0ea; padding: .5em 1em; border-radius: .4em; }
   .warn { color: #ffb02e; font-weight: 700; }
@@ -76,6 +86,22 @@
       <div id="btns"><button id="bPin">拔插銷（P）</button><button id="bMenu" class="sub">選景象</button></div>
     </div>
   </div>
+  <div id="demoTag" hidden>DEMO 試玩版：滑鼠和鍵盤操作</div>
+  <div id="resized" hidden>畫面大小和校正時不同，瞄準會不準。請按 F 回到全螢幕，或到「關主設定」重新校正。</div>
+  <div id="spot" hidden></div>
+  <div id="setup" class="panel" hidden>
+    <h1>關主設定</h1>
+    <div class="cols">
+      <div id="view"><video id="video" playsinline muted></video><span id="viewMsg">鏡頭畫面會出現在這裡</span></div>
+      <ol>
+        <li>把這個視窗放到大螢幕，再進入全螢幕。<br><button id="bFull">全螢幕（F）</button></li>
+        <li>讓鏡頭拍到整個大螢幕。<br><button id="bCam">啟動攝影機</button><select id="camSel" aria-label="選擇攝影機" hidden></select><span id="camMsg"></span></li>
+        <li>選雷射顏色並校正。校正約 7 秒，大螢幕會閃白並輪流顯示景象，這時不要照雷射。<br><select id="laserColor" aria-label="雷射顏色"><option value="g">綠光（建議）</option><option value="r">紅光</option></select><button id="bCal" disabled>自動校正</button><span id="calMsg"></span></li>
+        <li>用滅火器照這個畫面，藍圈要跟著光點。<br><span id="spotMsg">校正後才能測試</span></li>
+      </ol>
+    </div>
+    <div class="btns"><button id="bReady" class="main" disabled>開始使用</button><button id="bDemo">還沒有設備，改開 Demo 試玩版</button></div>
+  </div>
   <div id="login" class="panel">
     <div class="cols">
       <div>
@@ -87,7 +113,7 @@
       </div>
       <div><h2 id="b1Title"></h2><table id="board1"></table></div>
     </div>
-    <div id="admin"><span id="info"></span><button id="export">匯出 Excel</button><button id="newRound">開始新一輪</button></div>
+    <div id="admin"><button id="bSetup">關主設定</button><span id="info"></span><button id="export">匯出 Excel</button><button id="newRound">開始新一輪</button></div>
   </div>
   <div id="name1" class="panel" hidden>
     <h1>第一次玩？取個暱稱</h1>
@@ -99,7 +125,8 @@
     <h1 id="hello"></h1>
     <p>選一個景象。每個景象有五個火點，對準火源底部左右掃射，持續兩秒就會熄滅。</p>
     <div id="cards"></div>
-    <p class="keys"><kbd>P</kbd> 拔插銷　<kbd>滑鼠</kbd> 瞄準　按住 <kbd>空白鍵</kbd> 或滑鼠左鍵噴射　<kbd>1</kbd>–<kbd>5</kbd> 切換景象　<kbd>F</kbd> 全螢幕</p>
+    <p class="keys" id="keysDemo"><kbd>P</kbd> 拔插銷　<kbd>滑鼠</kbd> 瞄準　按住 <kbd>空白鍵</kbd> 或滑鼠左鍵噴射　<kbd>1</kbd>–<kbd>5</kbd> 切換景象　<kbd>F</kbd> 全螢幕</p>
+    <p class="keys" id="keysReal">拔插銷，對準火源底部，壓下握把，左右來回掃。</p>
     <div class="btns" style="margin-top:0"><button id="bOut">換人</button></div>
   </div>
   <div id="done" class="panel" hidden>
@@ -140,6 +167,10 @@ function scoring(s) {
   d.grade = GRADES.find(x => d.total >= x[0])[1];
   return d;
 }
+
+// 兩種模式：03_Demo試玩 會用 #demo 開啟這個檔案；直接開啟就是正式版
+const DEMO = location.hash === '#demo';
+addEventListener('hashchange', () => location.reload());
 
 const W = 1280, H = 720, $ = id => document.getElementById(id), TAU = Math.PI * 2;
 const cv = $('cv'), g = cv.getContext('2d', { alpha: false });
@@ -304,7 +335,7 @@ function blob(c, size, ...stops) { const x = c.getContext('2d'), q = x.createRad
 // 瞄準與按壓都只透過 input 傳入，之後接雷射或握把時只要改這裡
 const input = { x: W / 2, y: H / 2, press: false, pin: false };
 const bg = mk(W, H);
-let mode = 'login', cur = 0, fires = [], parts = [], time = 0, sprayT = 0, hitT = 0, clock = 0, endT = 0, lite = false, aimed = false, sweeping = false, pinFirst = true, aimFirst = null, wasPress = false;
+let mode = 'login', cur = 0, fires = [], parts = [], time = 0, sprayT = 0, hitT = 0, clock = 0, endT = 0, lite = false, aimed = false, sweeping = false, pinFirst = true, aimFirst = null, wasPress = false, litT = 0;
 let player = null;   // { id, name }；訪客為 null
 
 function paint(i, c) { seed = 100 + i * 37; c.save(); SCENES[i].draw(c); const v = c.createRadialGradient(W / 2, H * .55, 300, W / 2, H * .55, 820); v.addColorStop(0, 'rgba(5,7,10,.12)'); v.addColorStop(1, 'rgba(5,7,10,.62)'); c.fillStyle = v; c.fillRect(0, 0, W, H); c.restore(); }
@@ -312,14 +343,14 @@ function paint(i, c) { seed = 100 + i * 37; c.save(); SCENES[i].draw(c); const v
 function start(i) {
   cur = i; paint(i, bg.getContext('2d'));
   fires = SCENES[i].fires.map(([x, y, s], k) => ({ x, y, s, p: 0, off: 9, out: false, dir: 0, lo: 0, hi: 0, sw: 0, outT: 0, ph: k * 11 }));
-  parts = []; time = sprayT = hitT = endT = 0; aimed = sweeping = wasPress = false; pinFirst = true; aimFirst = null;
+  parts = []; time = sprayT = hitT = endT = 0; aimed = sweeping = wasPress = false; pinFirst = true; aimFirst = null; litT = 0; cam.wait = performance.now() + 500;
   input.press = input.pin = false; mode = 'play';
   $('name').textContent = SCENES[i].name;
   $('left').innerHTML = '<i></i>'.repeat(5);
   show('hud');
   hud();
 }
-function show(id) { for (const k of ['login', 'name1', 'menu', 'done', 'hud']) $(k).hidden = k !== id; $('stage').className = id === 'hud' ? 'play' : ''; }
+function show(id) { for (const k of ['setup', 'login', 'name1', 'menu', 'done', 'hud']) $(k).hidden = k !== id; $('stage').className = id === 'hud' ? 'play' : ''; }
 function menu() { mode = 'menu'; input.press = false; $('hello').textContent = player ? `${player.name}，選一個景象` : '選一個景象'; show('menu'); }
 function finish() {
   mode = 'done'; input.press = false;
@@ -336,7 +367,7 @@ function finish() {
 }
 
 // ==================== 玩家與排行榜（只存在這台電腦的瀏覽器） ====================
-const KEY = 'fx-game-v1';
+const KEY = DEMO ? 'fx-game-v1' : 'fx-formal-v1';   // Demo 和正式版的紀錄分開存
 const KEEP = 3;   // 最多保留幾輪
 const empty = () => ({ names: {}, rec: [], round: 1 });
 let db = empty(), saveOk = true;
@@ -413,13 +444,13 @@ function workbook() {
 function exportExcel() {
   const d = new Date(), p = n => String(n).padStart(2, '0'), a = document.createElement('a');
   a.href = URL.createObjectURL(workbook());
-  a.download = `滅火體驗紀錄_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.xlsx`;
+  a.download = `${DEMO ? 'Demo試玩' : '滅火體驗'}紀錄_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.xlsx`;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
 function swipe(id) {
-  if (mode === 'play' || mode === 'name') return;   // 遊戲中誤刷不處理
+  if (!['login', 'menu', 'done'].includes(mode)) return;   // 遊戲中或設定時誤刷不處理
   if (id.length < 4) { showCard(); $('loginMsg').textContent = '號碼至少要 4 碼，請再刷一次或重新輸入。'; return; }
   if (Object.hasOwn(db.names, id)) { player = { id, name: db.names[id] }; return menu(); }
   pending = id; mode = 'name'; $('nick').value = ''; show('name1'); $('nick').focus();
@@ -453,9 +484,10 @@ function update(dt) {
   let target = null;
   for (const f of fires) if (!f.out && atBase(f) && (!target || f.y > target.y)) target = f;
   aimed = !!target;
-  if (input.press && !wasPress) { if (!input.pin) pinFirst = false; else if (aimFirst === null) aimFirst = aimed; }
+  if (DEMO && input.press && !wasPress) { if (!input.pin) pinFirst = false; else if (aimFirst === null) aimFirst = aimed; }
   wasPress = input.press;
-  if (spray && aimFirst === null) aimFirst = aimed;
+  // 正式版要壓下才看得到光，所以看亮起後 0.5 秒內有沒有落在火源底部
+  if (spray && aimFirst === null) { if (DEMO || aimed) aimFirst = aimed; else if ((litT += dt) > .5) aimFirst = false; }
   if (spray && target) swing(target);
   sweeping = !!(spray && target && target.sw >= 2);
   if (spray) {
@@ -477,8 +509,8 @@ function hud() {
   put('time', time.toFixed(1) + ' 秒');
   fires.forEach((f, i) => $('left').children[i].classList.toggle('out', f.out));
   $('sPull').classList.toggle('on', input.pin); $('sAim').classList.toggle('on', aimed); $('sPress').classList.toggle('on', spray); $('sSweep').classList.toggle('on', sweeping);
-  $('bPin').hidden = input.pin;
-  put('msg', !left ? '全部撲滅' : !input.pin ? (input.press ? '還沒拔插銷，噴不出來' : '先拔插銷') : aimed ? (sweeping ? '很好，繼續掃' : spray ? '左右來回掃射' : '瞄準了，按住噴射')
+  $('bPin').hidden = input.pin || !DEMO;
+  put('msg', !left ? '全部撲滅' : !DEMO && !input.press ? '拔插銷，對準火源底部，壓下握把' : !input.pin ? (input.press ? '還沒拔插銷，噴不出來' : '先拔插銷') : aimed ? (sweeping ? '很好，繼續掃' : spray ? '左右來回掃射' : '瞄準了，按住噴射')
     : fires.some(f => !f.out && tooHigh(f)) ? '太高了，往下瞄準火源底部' : '瞄準火源底部');
 }
 
@@ -512,7 +544,7 @@ function render() {
   for (const f of order) if (!f.out && f.p > 0) { // 滅火進度
     g.lineWidth = 8; g.lineCap = 'butt'; g.strokeStyle = 'rgba(7,9,11,.7)'; g.beginPath(); g.arc(f.x, f.y - 16 * f.s, 48 * f.s, 0, TAU); g.stroke();
     g.strokeStyle = '#fff'; g.beginPath(); g.arc(f.x, f.y - 16 * f.s, 48 * f.s, -TAU / 4, -TAU / 4 + TAU * f.p); g.stroke(); }
-  if (mode === 'play') { const { x, y } = input; // 準星
+  if (mode === 'play' && DEMO) { const { x, y } = input; // 準星（正式版看真的雷射光點）
     for (const [c, w] of [['rgba(7,9,11,.8)', 7], [aimed ? '#7dffb0' : '#fff', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.moveTo(x - 25, y); g.lineTo(x - 9, y); g.moveTo(x + 9, y); g.lineTo(x + 25, y); g.moveTo(x, y - 25); g.lineTo(x, y - 9); g.moveTo(x, y + 9); g.lineTo(x, y + 25); g.stroke(); } }
 }
 
@@ -522,6 +554,7 @@ function loop(now) {
   const gap = now - last;
   if (gap < 1000 / FPS - 4) return;
   last = now;
+  if (!DEMO) laserTick(now);
   if (mode !== 'play') return;             // 選單和結果頁不重畫，完全不耗效能
   update(Math.min(gap / 1000, .1));
   render();
@@ -532,13 +565,13 @@ function loop(now) {
 
 // ==================== 操作 ====================
 function aim(e) { const r = cv.getBoundingClientRect(); input.x = (e.clientX - r.left) / r.width * W; input.y = (e.clientY - r.top) / r.height * H; }
-const pull = () => { if (mode === 'play') { input.pin = true; hud(); } };
+const pull = () => { if (DEMO && mode === 'play') { input.pin = true; hud(); } };
 const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
-addEventListener('pointermove', aim);
-cv.addEventListener('pointerdown', e => { aim(e); if (e.button === 0) input.press = true; });
-addEventListener('pointerup', () => { input.press = false; });
-addEventListener('pointercancel', () => { input.press = false; });
-addEventListener('blur', () => { input.press = false; });
+if (DEMO) addEventListener('pointermove', aim);
+if (DEMO) cv.addEventListener('pointerdown', e => { aim(e); if (e.button === 0) input.press = true; });
+if (DEMO) addEventListener('pointerup', () => { input.press = false; });
+if (DEMO) addEventListener('pointercancel', () => { input.press = false; });
+if (DEMO) addEventListener('blur', () => { input.press = false; });
 // 刷卡機會像鍵盤一樣快速輸入號碼。用實體按鍵判斷，所以中文輸入法開著也能讀
 let buf = '', bufAt = 0, bufStart = 0, timer = 0;
 function typed(ch) {
@@ -562,7 +595,7 @@ function hotkey(k) {
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (mode === 'name') { if (e.code === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); setName(); } return; }
-  if (e.code === 'Space' && mode === 'play') { e.preventDefault(); input.press = true; return; }
+  if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (DEMO) input.press = true; return; }
   if (e.repeat) return;
   const m = /^(?:Digit|Numpad|Key)([0-9A-Z])$/.exec(e.code) || /^([0-9A-Z])$/.exec((e.key || '').toUpperCase());
   if (m) return typed(m[1]);
@@ -571,9 +604,9 @@ addEventListener('keydown', e => {
     else if (mode === 'done' && e.target.tagName !== 'BUTTON') { e.preventDefault(); login(); }
   }
   else if (e.code === 'Backspace' && mode === 'login') { buf = buf.slice(0, -1); clearTimeout(timer); showCard(); }
-  else if (e.code === 'Escape') { if (mode === 'login') login(); else menu(); }
+  else if (e.code === 'Escape') { if (mode === 'login') login(); else if (mode !== 'setup' && mode !== 'cal') menu(); }
 });
-addEventListener('keyup', e => { if (e.code === 'Space') { if (mode === 'play') e.preventDefault(); input.press = false; } });
+addEventListener('keyup', e => { if (e.code === 'Space') { if (mode === 'play') e.preventDefault(); if (DEMO) input.press = false; } });
 $('bPin').onclick = e => { pull(); e.currentTarget.blur(); };
 $('bMenu').onclick = $('bMenu2').onclick = menu;
 $('bNextP').onclick = $('bOut').onclick = e => { e.currentTarget.blur(); login(); };
@@ -584,6 +617,190 @@ $('bName').onclick = setName;
 $('export').onclick = e => { e.currentTarget.blur(); exportExcel(); };
 $('newRound').onclick = e => { e.currentTarget.blur(); newRound(); };
 
+// ==================== 正式版：攝影機與雷射 ====================
+const cam = { ready: false, stream: null, H: null, quad: null, thr: [], color: 'g', cal: null, rect: '', seen: 0, wait: 0 };
+const PW = 640, MAX_AREA = 400, proc = mk(PW, 360), pctx = proc.getContext('2d', { willReadFrequently: true }), video = $('video');
+let PH = 360, score = null, inside = null, hit = { found: false, u: 0, v: 0, peak: 0 };
+try { cam.color = localStorage.getItem('fx-laser-color') || 'g'; } catch (e) {}
+
+// 解出「攝影機座標 → 大螢幕座標」的透視轉換
+function homography(src, dst) {
+  const A = [];
+  src.forEach(([x, y], i) => {
+    const [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]);
+  });
+  for (let i = 0; i < 8; i++) {
+    let p = i;
+    for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+    if (Math.abs(A[p][i]) < 1e-10) return null;
+    [A[i], A[p]] = [A[p], A[i]];
+    for (let r = 0; r < 8; r++) {
+      if (r === i) continue;
+      const f = A[r][i] / A[i][i];
+      for (let k = i; k < 9; k++) A[r][k] -= f * A[i][k];
+    }
+  }
+  return A.map((r, i) => r[8] / r[i]);
+}
+function project(h, x, y) {
+  const d = h[6] * x + h[7] * y + 1;
+  return [(h[0] * x + h[1] * y + h[2]) / d, (h[3] * x + h[4] * y + h[5]) / d];
+}
+const UNIT = [[0, 0], [1, 0], [1, 1], [0, 1]];
+
+// 四點必須依左上、右上、右下、左下排列，且圍成凸四邊形
+function validQuad(q) {
+  let area = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+    if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) <= 0) return false;
+    area += a[0] * b[1] - b[0] * a[1];
+  }
+  return area / 2 > 0.02;
+}
+
+function findScreen(diff) {
+  const fail = msg => ({ corners: null, msg: '自動校正沒有成功：' + msg });
+  const top = Float32Array.from(diff).sort()[Math.floor(diff.length * .98)];
+  if (top < 25) return fail('看不到大螢幕變亮。請確認鏡頭對著大螢幕，而且火焰畫面在大螢幕上。');
+  // 取最大的一塊連續亮區，排除牆面反光和其他小亮點
+  const seen = new Uint8Array(diff.length), stack = []; let best = [];
+  for (let s = 0; s < diff.length; s++) {
+    if (seen[s] || diff[s] < top * .5) continue;
+    const blob = []; seen[s] = 1; stack.push(s);
+    while (stack.length) {
+      const i = stack.pop(), x = i % PW; blob.push(i);
+      for (const j of [x ? i - 1 : -1, x < PW - 1 ? i + 1 : -1, i - PW, i + PW]) if (j >= 0 && j < diff.length && !seen[j] && diff[j] >= top * .5) { seen[j] = 1; stack.push(j); }
+    }
+    if (blob.length > best.length) best = blob;
+  }
+  // 四個角就是往四個斜向最突出的點
+  const far = (a, b) => { let m = -1e9, c = null; for (const i of best) { const x = i % PW, y = (i / PW) | 0, v = a * x + b * y; if (v > m) { m = v; c = [x, y]; } } return c; };
+  const q = [far(-1, -1), far(1, -1), far(1, 1), far(-1, 1)], cut = q.some(([x, y]) => x < 2 || y < 2 || x > PW - 3 || y > PH - 3);
+  if (cut) return fail('大螢幕有一部分超出鏡頭畫面。請把鏡頭拉遠或轉正，讓四個角都入鏡。');
+  const corners = q.map(([x, y], k) => [(x + (k === 1 || k === 2 ? 1 : 0)) / PW, (y + (k > 1 ? 1 : 0)) / PH]);
+  if (!validQuad(corners)) return fail('找到的範圍太小或形狀不對。請把鏡頭靠近一點，並關掉附近的燈。');
+  let area = 0; corners.forEach((a, i) => { const b = corners[(i + 1) % 4]; area += (a[0] * b[1] - b[0] * a[1]) / 2; });
+  if (best.length / (area * PW * PH) < .93) return fail('大螢幕有一部分被擋住，或反光太強。請移開遮擋物再試一次。');
+  const len = (a, b) => Math.hypot((a[0] - b[0]) * PW, (a[1] - b[1]) * PH), [A, B, C, D] = corners;
+  const l = len(A, D), r = len(B, C), w = (len(A, B) + len(D, C)) / 2;
+  let tip = '位置很好。';
+  if (w < PW * .4) tip = '但大螢幕在畫面裡偏小，鏡頭靠近一點會更準。';
+  else if (Math.min(l, r) / Math.max(l, r) < .6) tip = '但鏡頭太偏' + (l > r ? '左' : '右') + '側，往中間移會更準。';
+  return { corners, msg: '已自動校正，' + tip + '之後移動鏡頭或螢幕，要再按一次。' };
+}
+
+
+const stageRect = () => { const r = $('stage').getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); };
+const checkSize = () => { $('resized').hidden = DEMO || !cam.H || mode === 'cal' || mode === 'setup' || stageRect() === cam.rect; };
+addEventListener('resize', checkSize);
+
+function setup() { mode = 'setup'; input.press = false; show('setup'); drawSetup(); checkSize(); }
+function drawSetup(msg) {
+  $('bCal').disabled = !cam.ready; $('bReady').disabled = !cam.H;
+  // 校正後收起鏡頭畫面，否則大螢幕上會多出一個「畫面裡的光點」
+  video.hidden = !cam.ready || !!cam.H;
+  $('viewMsg').textContent = cam.H ? '校正完成。請用滅火器照這個畫面' : cam.ready ? '' : '鏡頭畫面會出現在這裡';
+  if (msg !== undefined) $('calMsg').textContent = msg;
+  if (!cam.H) { $('spotMsg').textContent = '校正後才能測試'; $('spotMsg').className = ''; }
+}
+async function startCam(id) {
+  const say = s => { $('camMsg').textContent = s; };
+  if (!navigator.mediaDevices) return say('這個瀏覽器無法使用攝影機，請改用 Chrome 或 Edge。');
+  if (cam.stream) cam.stream.getTracks().forEach(x => x.stop());
+  cam.ready = false; cam.H = null; drawSetup('');
+  const size = { width: { ideal: 1280 }, height: { ideal: 720 } };
+  try { cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: id ? { ...size, deviceId: { exact: id } } : size }); }
+  catch (e) {
+    return say({ NotAllowedError: '攝影機被拒絕使用。請在網址列左側改成允許，再重新整理。', NotFoundError: '找不到攝影機。', NotReadableError: '攝影機被其他程式佔用，請先關閉 Teams 等視訊軟體。' }[e.name] || '攝影機無法啟動：' + e.name);
+  }
+  video.srcObject = cam.stream; await video.play().catch(() => {});
+  const track = cam.stream.getVideoTracks()[0], now = track.getSettings().deviceId;
+  track.onended = () => { cam.ready = false; cam.H = null; $('camMsg').textContent = '攝影機中斷了，請重新啟動。'; setup(); };
+  PH = Math.round(PW * video.videoHeight / video.videoWidth); proc.height = PH; score = new Int16Array(PW * PH);
+  const sel = $('camSel'); sel.replaceChildren();
+  (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').forEach((d, i) => sel.add(new Option(d.label || `攝影機 ${i + 1}`, d.deviceId, false, d.deviceId === now)));
+  sel.hidden = sel.options.length < 2;
+  cam.ready = true; say(`已啟動（${video.videoWidth}×${video.videoHeight}）`); drawSetup();
+}
+function setQuad(q) {
+  cam.quad = q; cam.H = homography(q, UNIT); inside = new Uint8Array(PW * PH);
+  for (let y = 0, i = 0; y < PH; y++) for (let x = 0; x < PW; x++, i++) {
+    const [u, v] = project(cam.H, (x + .5) / PW, (y + .5) / PH); inside[i] = u > .004 && u < .996 && v > .004 && v < .996 ? 1 : 0;
+  }
+}
+const grab = () => { pctx.drawImage(video, 0, 0, PW, PH); return pctx.getImageData(0, 0, PW, PH).data; };
+
+// 校正：黑、白、黑找出螢幕位置，再輪流顯示五個景象，量出各景象本身的顏色有多像雷射
+const STEPS = ['#000', '#fff', '#000', 0, 1, 2, 3, 4], STEP_MS = 850;
+function startCal() {
+  cam.H = null; mode = 'cal'; show(''); $('resized').hidden = true;
+  cam.cal = { i: -1, t0: 0, sum: [0, 1, 2].map(() => new Float32Array(PW * PH)), n: [0, 0, 0], peak: [0, 0, 0, 0, 0], msg: '' };
+}
+function calTick(now) {
+  const a = cam.cal, next = () => { a.i++; a.t0 = now; const s = STEPS[a.i]; if (typeof s === 'number') { paint(s, bg.getContext('2d')); fires = SCENES[s].fires.map(([x, y, k], j) => ({ x, y, s: k, p: 0, out: false, ph: j * 11 })); parts = []; } };
+  if (a.i < 0) next();
+  const s = STEPS[a.i], age = now - a.t0;
+  if (typeof s === 'string') { g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = s; g.fillRect(0, 0, W, H); } else { clock += 1 / FPS; render(); }
+  if (age > STEP_MS - 300) {
+    if (typeof s === 'string') { const d = grab(), b = a.sum[a.i]; for (let i = 0, p = 0; i < b.length; i++, p += 4) b[i] += d[p] + d[p + 1] + d[p + 2]; a.n[a.i]++; }
+    else { detect(999); a.peak[s] = Math.max(a.peak[s], hit.peak); }
+  }
+  if (age < STEP_MS) return;
+  if (a.i === 2) {
+    const [b1, w, b2] = a.sum.map((v, i) => v.map(x => x / Math.max(1, a.n[i]) / 3)), r = findScreen(w.map((x, i) => Math.min(x - b1[i], x - b2[i])));
+    a.msg = r.msg; if (!r.corners) { setup(); return drawSetup(r.msg.replace('火焰畫面', '這個視窗')); }
+    setQuad(r.corners);
+  }
+  if (a.i < STEPS.length - 1) return next();
+  cam.thr = a.peak.map(x => Math.max(20, Math.round(x * 1.25 + 8))); cam.rect = stageRect();
+  setup(); drawSetup(Math.max(...cam.thr) > 110 ? '已找到大螢幕，但雷射顏色和景象太接近，可能偵測不到。' + (cam.color === 'r' ? '請改用綠光。' : '請關掉附近的燈再校正一次。') : a.msg);
+}
+// 找光點：和 02_雷射光點測試 相同的算法
+function detect(thr) {
+  const d = grab(), green = cam.color === 'g', n = PW * PH;
+  for (let i = 0, p = 0; i < n; i++, p += 4) score[i] = inside[i] ? Math.max(0, green ? d[p + 1] - Math.max(d[p], d[p + 2]) : d[p] - Math.max(d[p + 1], d[p + 2])) : 0;
+  let best = 0, bi = -1;
+  for (let y = 1; y < PH - 1; y++) for (let x = 1, i = y * PW + 1; x < PW - 1; x++, i++) {
+    if (score[i] < 8) continue;
+    const s = score[i - PW - 1] + score[i - PW] + score[i - PW + 1] + score[i - 1] + score[i] + score[i + 1] + score[i + PW - 1] + score[i + PW] + score[i + PW + 1];
+    if (s > best) { best = s; bi = i; }
+  }
+  hit = { found: false, u: 0, v: 0, peak: best / 9 };
+  if (bi < 0 || hit.peak < thr) return;
+  const bx = bi % PW, by = (bi / PW) | 0; let sx = 0, sy = 0, sw = 0, area = 0;
+  for (let y = Math.max(0, by - 16); y <= Math.min(PH - 1, by + 16); y++) for (let x = Math.max(0, bx - 16); x <= Math.min(PW - 1, bx + 16); x++) {
+    const s = score[y * PW + x]; if (s < hit.peak / 2) continue; sx += (x + .5) * s; sy += (y + .5) * s; sw += s; area++;
+  }
+  if (area > MAX_AREA) return;
+  [hit.u, hit.v] = project(cam.H, sx / sw / PW, sy / sw / PH); hit.found = true;
+}
+function laserTick(now) {
+  if (mode === 'cal') return calTick(now);
+  $('spot').hidden = true;
+  if (!cam.ready || !cam.H || (mode !== 'play' && mode !== 'setup')) return;
+  if (mode === 'play' && now < cam.wait) return;   // 鏡頭有延遲，剛開始拍到的還是上一個畫面
+  detect(mode === 'play' ? cam.thr[cur] : Math.max(...cam.thr));
+  if (mode === 'setup') {
+    $('spotMsg').textContent = hit.found ? '看到光點了' : '還沒看到光點'; $('spotMsg').className = hit.found ? 'ok' : '';
+    if (hit.found) { $('spot').hidden = false; $('spot').style.left = hit.u * 100 + '%'; $('spot').style.top = hit.v * 100 + '%'; }
+    return;
+  }
+  // 雷射和插銷、握把串聯：看到光點，就代表插銷已拔、握把正壓著
+  if (hit.found) { input.x = hit.u * W; input.y = hit.v * H; input.press = input.pin = true; cam.seen = now; }
+  else if (now - cam.seen > 150) { input.press = false; input.x = input.y = -999; }
+}
+$('bFull').onclick = e => { e.currentTarget.blur(); full(); };
+$('bCam').onclick = () => startCam($('camSel').value);
+$('camSel').onchange = e => startCam(e.target.value);
+$('laserColor').value = cam.color;
+$('laserColor').onchange = e => { cam.color = e.target.value; cam.H = null; try { localStorage.setItem('fx-laser-color', cam.color); } catch (x) {} drawSetup('換了雷射顏色，請重新校正。'); };
+$('bCal').onclick = e => { e.currentTarget.blur(); startCal(); };
+$('bReady').onclick = e => { e.currentTarget.blur(); login(); checkSize(); };
+$('bSetup').onclick = e => { e.currentTarget.blur(); setup(); };
+$('bDemo').onclick = () => { location.hash = '#demo'; };
+
 // 選單縮圖
 SCENES.forEach((s, i) => {
   paint(i, bg.getContext('2d'));
@@ -593,7 +810,8 @@ SCENES.forEach((s, i) => {
   n.textContent = `${i + 1}　${s.name}`; b.append(t, n); b.onclick = () => start(i); $('cards').append(b);
 });
 g.drawImage(bg, 0, 0);
-login();
+$('demoTag').hidden = $('keysDemo').hidden = !DEMO; $('keysReal').hidden = $('bSetup').hidden = DEMO;
+if (DEMO) { document.title = 'DEMO 試玩｜滅火器體驗'; login(); } else setup();
 requestAnimationFrame(loop);
 </script>
 </body>
