@@ -52,6 +52,7 @@
 
 - 刷卡機是鍵盤模擬型：使用者確認在 Excel 刷卡會出現一串數字（卡號）。**網頁登入還沒用實機測過。**
 - 用 `e.code` 判斷實體按鍵，避免中文輸入法干擾。沒有送 Enter 的機型，會依輸入速度自動送出。
+- 登入格是自己畫的輸入框（不是 `<input>`，避免注音輸入法干擾），有游標、可手動輸入工號。手動輸入會顯示數字，刷卡則顯示圓點。視窗沒有取得焦點時會提示「請先點一下這裡」。
 - 排行榜只顯示暱稱，只看目前這一輪，每人取最高分。
 
 ### 紀錄保存與匯出
@@ -82,7 +83,16 @@
 - 拔插銷、取下噴管、壓握把，雷射才會亮。用超音波量距離。太高或太低只會讓火變小，不會熄滅；只打一側，另一側會繼續燒。
 - 綠光是 **Class 3R（4～5 mW）**，手冊要求只能對著面板照。我們面對電視和多人，仍以 Class 2 為準。
 - 我們的差異：用一般大螢幕加攝影機看可見光點。`雷射光點測試.html` 只認**小光點**，如果改用光圈雷射，要改寫偵測方式（找圓心）。
-- 來源：官方型錄與 v3.0 使用手冊（連結在說明頁第七章）。
+
+**參考文件**：存在 Mac 的 `參考資料/`。這些是第三方版權文件，已用 `.gitignore` 排除，**不要上傳**。其他電腦要用時從原網址下載：
+
+- [使用手冊 v3.0（2019，48 頁）](https://foppa.ch/wp-content/shopbilder/bedienungsanleitung_bullseye_en_f.pdf)：最完整，含規格、操作、火災類別
+- [產品型錄（2024）](https://3475623.fs1.hubspotusercontent-na1.net/hubfs/3475623/Brochures/LION%20BullsEye%20Product%20Sheet_Draft_NewLayout_01-2024.pdf)：雷射規格
+- [職場消防訓練型錄（2018）](https://cdn2.hubspot.net/hubfs/3475623/LION%20Workplace%20Safety%20Catalog%20(11-18).pdf)
+- [操作示範摘要（CASA）](https://www.casa-acsa.ca/wp-content/uploads/Bullex-Digital-Fire.pdf)：兩頁，站位距離 6 英尺（約 1.8 公尺）
+- 專利：[US9728100](https://patents.google.com/patent/US9728100B2/en)（感測器加控制器，依滅火方式改變火勢，最相關）、[US8096810](https://patents.google.com/patent/US8096810B2/en)（LED 火焰面板）、[US9773424](https://patents.google.com/patent/US9773424B2/en)（整合感測器的顯示器）
+
+只是內部體驗用途的參考。如果之後要對外販售或商用，要先請專業人員確認專利。
 
 ## 目前進度
 
