@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>滅火器體驗｜設備測試說明</title>
+<style>
+  :root { --text: #1f2329; --dim: #5c6470; --line: #d9dde3; --soft: #f4f5f7; --accent: #c2410c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--text);
+    font: 16px/1.7 "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; line-height: 1.3; margin: 0 0 12px; }
+  h2 { font-size: 21px; margin: 40px 0 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 24px 0 6px; }
+  ul, ol { margin: 6px 0; padding-left: 24px; }
+  a { color: var(--accent); }
+  .open { display: inline-block; margin-top: 8px; padding: 10px 20px; border-radius: 6px;
+    background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
+  .note { background: var(--soft); border-radius: 6px; padding: 10px 14px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px; border: 1px solid var(--line); }
+  th { background: var(--soft); }
+  th:first-child, td:first-child { min-width: 8em; }
+  code { font-family: inherit; font-weight: 700; }
+  kbd { font: inherit; font-weight: 700; padding: 1px 8px; border: 1px solid #b8bec8; border-radius: 4px; background: var(--soft); }
+  .report { list-style: none; padding: 0; }
+  .report label { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; cursor: pointer; }
+  @media print {
+    body { font-size: 12pt; } main { max-width: none; padding: 0; }
+    .open { display: none; } h2, h3 { break-after: avoid; } tr { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+<h1>滅火器體驗｜設備測試說明</h1>
+<p>這份說明搭配同一個資料夾裡的 <code>設備測試.html</code> 使用。<br>
+目的：在正式製作體驗程式前，先確認<strong>公司筆電</strong>可以使用攝影機、USB 編碼器和鍵盤備援。</p>
+<a class="open" href="%E8%A8%AD%E5%82%99%E6%B8%AC%E8%A9%A6.html" target="_blank" rel="noopener">開啟設備測試頁</a>
+
+<h2>一、準備</h2>
+<div class="scroll"><table>
+<thead><tr><th>項目</th><th>必要</th><th>說明</th></tr></thead>
+<tbody>
+<tr><td>公司 Windows 筆電</td><td>必要</td><td>已安裝 Chrome 或 Edge</td></tr>
+<tr><td>USB 外接攝影機</td><td>必要</td><td>沒有的話可先用筆電內建鏡頭測試</td></tr>
+<tr><td>螢光綠色紙或膠帶</td><td>必要</td><td>貼在噴嘴上當追蹤標記（約 5×5 公分）</td></tr>
+<tr><td>零延遲 USB 編碼器加開關</td><td>選用</td><td>還沒到貨也可以先測其他項目</td></tr>
+</tbody></table></div>
+
+<h2>二、開啟方式</h2>
+<ol>
+<li>把 <code>設備測試.html</code> 複製到公司筆電（例如桌面）</li>
+<li>對檔案按右鍵 →「開啟方式」→ 選 <strong>Chrome</strong> 或 <strong>Edge</strong></li>
+<li>畫面上方會顯示「可使用攝影機：是／否」</li>
+</ol>
+<p class="note">這是網頁檔，不是執行檔，不需要安裝，也不需要網路。</p>
+
+<h2>三、測試步驟</h2>
+<h3>1. 攝影機</h3>
+<ul>
+<li>按「<strong>啟動攝影機</strong>」→ 瀏覽器詢問時按「<strong>允許</strong>」</li>
+<li>有多支攝影機時，從下拉選單選外接的那支</li>
+</ul>
+<h3>2. 標記追蹤（瞄）</h3>
+<ul>
+<li>拿貼了綠色標記的噴嘴到鏡頭前</li>
+<li>在畫面上<strong>點一下標記</strong>，系統會記住這個顏色</li>
+<li>粉紅色區域應該<strong>只蓋住標記</strong>：
+<ul>
+<li>標記追不到 → 調大「顏色容許範圍」</li>
+<li>背景或衣服也被抓到 → 調小「顏色容許範圍」、調大「最小面積」</li>
+</ul></li>
+<li>右側「瞄準預覽」的綠點應該跟著噴嘴移動（左右方向一致）</li>
+</ul>
+<h3>3. USB 編碼器（拉、壓），硬體到貨後再測</h3>
+<ul>
+<li>插上編碼器後，<strong>先按一下握把</strong>（瀏覽器要收到一次按壓才會顯示裝置）</li>
+<li>「壓」旁邊按「設定」→ 按一下握把</li>
+<li>「拉」旁邊按「設定」→ 確認插銷插著 → 把插銷拔出來</li>
+<li>測試：按握把時「壓」亮橘色，拔插銷時「拉」亮綠色</li>
+</ul>
+<h3>4. 鍵盤備援</h3>
+<div class="scroll"><table>
+<thead><tr><th>按鍵</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>按住 <kbd>空白鍵</kbd></td><td>噴射（壓）</td></tr>
+<tr><td><kbd>P</kbd></td><td>切換插銷拔出（拉）</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>開始／下一位（插銷重設）</td></tr>
+</tbody></table></div>
+<h3>5. 看檢查清單</h3>
+<p>右下角清單<strong>全部打勾</strong>，就代表這台筆電可以用。設定會自動記住，下次開啟不用重設。</p>
+
+<h2>四、常見問題</h2>
+<div class="scroll"><table>
+<thead><tr><th>狀況</th><th>處理方式</th></tr></thead>
+<tbody>
+<tr><td>攝影機被拒絕使用</td><td>點網址列左側圖示，把「攝影機」改成允許後重新整理；改不了的話，可能被公司政策封鎖，請洽 IT</td></tr>
+<tr><td>找不到攝影機</td><td>確認 USB 已插好，換一個 USB 孔試試</td></tr>
+<tr><td>攝影機被佔用</td><td>關閉 Teams、Zoom 等視訊軟體</td></tr>
+<tr><td>編碼器沒反應</td><td>插上後要先按一下按鈕；仍然沒有的話，可能被公司 USB 政策擋住</td></tr>
+<tr><td>標記一直跳動</td><td>現場光線太暗或太亮，換更鮮豔的色紙，或調整燈光</td></tr>
+</tbody></table></div>
+
+<h2>五、測試後請回報</h2>
+<ul class="report">
+<li><label><input type="checkbox"><span>「可使用攝影機」顯示：是／否</span></label></li>
+<li><label><input type="checkbox"><span>外接攝影機能用嗎？</span></label></li>
+<li><label><input type="checkbox"><span>綠色標記追蹤穩定嗎？（拍一張畫面截圖更好）</span></label></li>
+<li><label><input type="checkbox"><span>USB 編碼器能偵測嗎？（到貨後）</span></label></li>
+<li><label><input type="checkbox"><span>鍵盤備援正常嗎？</span></label></li>
+<li><label><input type="checkbox"><span>遇到的錯誤訊息（截圖）</span></label></li>
+</ul>
+</main>
+</body>
+</html>
