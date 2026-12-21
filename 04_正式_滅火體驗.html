@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>滅火器體驗</title>
 <style>
+  /* 介面不用紅、橘、黃、綠：鏡頭拍到大螢幕上的這些顏色，會被當成雷射光點（景象本身有校正，介面沒有）。顏色要通過 CLAUDE.md 的「介面配色」檢查 */
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; background: #07090b; color: #f2f0ea; overflow: hidden;
@@ -19,15 +20,15 @@
   #top { position: absolute; left: 2cqw; right: 2cqw; top: 2cqw; display: flex; justify-content: space-between; align-items: center; }
   #top > * { background: rgba(7, 9, 11, .72); padding: .4em .9em; border-radius: .4em; }
   #left { display: flex; gap: .35em; align-items: center; }
-  #left i { width: .8em; height: .8em; border-radius: 50%; background: #ff7a2e; }
+  #left i { width: .8em; height: .8em; border-radius: 50%; background: #f2f0ea; }
   #left i.out { background: #4b525a; }
   #row2 { position: absolute; left: 2cqw; right: 2cqw; top: 7cqw; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1cqw; }
   #msg { white-space: nowrap; background: rgba(7, 9, 11, .8); padding: .4em 1em; border-radius: .4em; font-size: 1.25em; font-weight: 700; }
   #btns { justify-self: end; display: flex; }
   #steps { display: flex; gap: .5em; }
   #steps span { background: rgba(7, 9, 11, .72); color: #b4bac0; padding: .4em .9em; border-radius: .4em; font-weight: 700; }
-  #steps span.on { background: #ffb02e; color: #15110a; }
-  #btns button { pointer-events: auto; background: #f2f0ea; color: #15110a; padding: .5em 1em; border-radius: .4em; font-weight: 700; margin-left: .4em; }
+  #steps span.on { background: #4d8dff; color: #0b1220; }
+  #btns button { pointer-events: auto; background: #f2f0ea; color: #0b1220; padding: .5em 1em; border-radius: .4em; font-weight: 700; margin-left: .4em; }
   #btns button.sub { background: rgba(7, 9, 11, .8); color: #f2f0ea; }
   .panel { position: absolute; inset: 0; background: rgba(7, 9, 11, .86); display: flex; flex-direction: column;
     justify-content: center; padding: 4cqw 5cqw; overflow: auto; font-size: max(12px, 1.6cqw); }
@@ -35,44 +36,45 @@
   .panel p { margin: 0 0 1.2em; color: #c9ced3; }
   #cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2cqw; }
   #cards button { background: #1a1f24; padding: 0; border-radius: .5em; overflow: hidden; text-align: left; }
-  #cards button:hover { background: #ffb02e; color: #15110a; }
+  #cards button:hover { background: #4d8dff; color: #0b1220; }
   #cards canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
   #cards span { display: block; padding: .6em .8em; font-weight: 700; }
   .keys { margin-top: 1.6em !important; }
   kbd { font: inherit; font-weight: 700; color: #fff; background: #2c333a; padding: .1em .5em; border-radius: .25em; }
   .btns { display: flex; gap: .8em; flex-wrap: wrap; margin-top: 1.4em; }
   .btns button { background: #2c333a; padding: .6em 1.2em; border-radius: .4em; font-weight: 700; }
-  .btns button.main { background: #ffb02e; color: #15110a; }
+  .btns button.main { background: #4d8dff; color: #0b1220; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5cqw; align-items: center; }
   h2 { font-size: 1.4em; margin: 0 0 .5em; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   td { padding: .38em .3em; border-bottom: 1px solid #343b42; text-align: left; } td:last-child { text-align: right; font-weight: 700; }
-  tr.me td { color: #ffb02e; }
-  #card, #nick { display: block; width: 100%; background: #1a1f24; color: #fff; border: 2px solid #ffb02e; border-radius: .4em; padding: .6em .8em; font: inherit; font-size: 1.4em; min-height: 2.9em; }
+  tr.me td { color: #8fc0ff; }
+  #card, #nick { display: block; width: 100%; background: #1a1f24; color: #fff; border: 2px solid #4d8dff; border-radius: .4em; padding: .6em .8em; font: inherit; font-size: 1.4em; min-height: 2.9em; }
   #card { cursor: text; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
-  #card:focus { outline: 3px solid rgba(255, 176, 46, .45); }
+  #card:focus { outline: 3px solid rgba(77, 141, 255, .45); }
   #card.hint { color: #aab0b6; }
   #card.away { border-color: #6b737b; }
-  #card::before, #card::after { content: ''; width: 2px; height: 1.2em; background: #ffb02e; animation: blink 1.1s steps(1) infinite; }
+  #card::before, #card::after { content: ''; width: 2px; height: 1.2em; background: #4d8dff; animation: blink 1.1s steps(1) infinite; }
   #card::before { margin-right: .25em; } #card::after { margin-left: .1em; }
   #card:not(.hint)::before, #card.hint::after, #card.away::before, #card.away::after { display: none; }
   @keyframes blink { 50% { opacity: 0; } }
   #loginMsg { min-height: 1.6em; margin: .6em 0 0; }
   #score { font-size: 6em; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
-  #grade { font-size: 1.6em; font-weight: 700; color: #ffb02e; margin: .2em 0 .6em; }
-  #demoTag { position: absolute; left: 50%; bottom: 1.6cqw; transform: translateX(-50%); background: #ffb02e; color: #15110a; font-weight: 700; padding: .3em 1em; border-radius: .4em; font-size: max(12px, 1.5cqw); pointer-events: none; z-index: 5; }
-  #resized { position: absolute; left: 0; right: 0; top: 0; background: #ffb02e; color: #15110a; font-weight: 700; padding: .5em; text-align: center; z-index: 6; font-size: max(12px, 1.6cqw); }
+  #grade { font-size: 1.6em; font-weight: 700; color: #8fc0ff; margin: .2em 0 .6em; }
+  #demoTag { position: absolute; left: 50%; bottom: 1.6cqw; transform: translateX(-50%); background: #4d8dff; color: #0b1220; font-weight: 700; padding: .3em 1em; border-radius: .4em; font-size: max(12px, 1.5cqw); pointer-events: none; z-index: 5; }
+  #resized { position: absolute; left: 0; right: 0; top: 0; background: #4d8dff; color: #0b1220; font-weight: 700; padding: .5em; text-align: center; z-index: 6; font-size: max(12px, 1.6cqw); }
   #setup .cols { grid-template-columns: 1fr 1.1fr; }
   #view { position: relative; background: #000; aspect-ratio: 16 / 9; border-radius: .4em; overflow: hidden; display: grid; place-items: center; text-align: center; color: #c9ced3; }
   #view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   #setup ol { margin: 0; padding-left: 1.4em; } #setup li { margin-bottom: .5em; } #setup.panel { padding-top: 2cqw; padding-bottom: 2cqw; }
   #setup button, #setup select { background: #2c333a; color: #f2f0ea; border: 0; font: inherit; padding: .45em .9em; border-radius: .4em; max-width: 100%; margin: .3em .3em 0 0; }
-  #setup button.main { background: #ffb02e; color: #15110a; font-weight: 700; } #setup button:disabled { opacity: .4; cursor: not-allowed; }
+  #setup button.main { background: #4d8dff; color: #0b1220; font-weight: 700; } #setup button:disabled { opacity: .4; cursor: not-allowed; }
   #camMsg, #calMsg, #spotMsg { display: block; color: #c9ced3; min-height: 1.5em; } #spotMsg.ok { color: #7db4ff; font-weight: 700; }
   #spot { position: absolute; width: 7cqw; height: 7cqw; margin: -3.5cqw 0 0 -3.5cqw; border: .5cqw solid #3050ff; border-radius: 50%; pointer-events: none; z-index: 4; }
   #admin { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .8em; margin-top: 1.6em; color: #c9ced3; }
   #admin button { background: #2c333a; color: #f2f0ea; padding: .5em 1em; border-radius: .4em; }
-  .warn { color: #ffb02e; font-weight: 700; }
+  .warn { color: #8fc0ff; font-weight: 700; }
+  #diag { position: absolute; left: 2cqw; bottom: 2cqw; background: rgba(7, 9, 11, .82); color: #f2f0ea; padding: .5em .9em; border-radius: .4em; font-size: max(11px, 1.25cqw); line-height: 1.6; font-variant-numeric: tabular-nums; white-space: pre; }
 </style>
 </head>
 <body>
@@ -85,6 +87,7 @@
       <div id="msg" aria-live="polite"></div>
       <div id="btns"><button id="bPin">拔插銷（P）</button><button id="bMenu" class="sub">選景象</button></div>
     </div>
+    <div id="diag" hidden></div>
   </div>
   <div id="demoTag" hidden>DEMO 試玩版：滑鼠和鍵盤操作</div>
   <div id="resized" hidden>畫面大小和校正時不同，瞄準會不準。請按 F 回到全螢幕，或到「關主設定」重新校正。</div>
@@ -168,8 +171,12 @@ function scoring(s) {
   return d;
 }
 
-// 兩種模式：03_Demo試玩 會用 #demo 開啟這個檔案；直接開啟就是正式版
+// 三種模式：03_Demo試玩 用 #demo 開啟、05_瞄準掃射測試 用 #aimtest 開啟；直接開啟就是正式版
 const DEMO = location.hash === '#demo';
+// 05_瞄準掃射測試 會用 #aimtest 開啟：跳過刷卡、不偵測拔插銷，只測瞄準和掃射，並顯示偵測診斷
+const AIMTEST = location.hash === '#aimtest';
+let SIM = false;   // 測試模式沒有雷射時，按 M 或設定頁的按鈕改用滑鼠模擬
+const diag = { lost: 0, jumps: 0, trail: [], was: false, x: 0, y: 0 };
 addEventListener('hashchange', () => location.reload());
 
 const W = 1280, H = 720, $ = id => document.getElementById(id), TAU = Math.PI * 2;
@@ -344,14 +351,14 @@ function start(i) {
   cur = i; paint(i, bg.getContext('2d'));
   fires = SCENES[i].fires.map(([x, y, s], k) => ({ x, y, s, p: 0, off: 9, out: false, dir: 0, lo: 0, hi: 0, sw: 0, outT: 0, ph: k * 11 }));
   parts = []; time = sprayT = hitT = endT = 0; aimed = sweeping = wasPress = false; pinFirst = true; aimFirst = null; litT = 0; cam.wait = performance.now() + 500;
-  input.press = input.pin = false; mode = 'play';
+  input.press = input.pin = false; mode = 'play'; diag.lost = diag.jumps = 0; diag.trail = []; diag.was = false;
   $('name').textContent = SCENES[i].name;
   $('left').innerHTML = '<i></i>'.repeat(5);
   show('hud');
   hud();
 }
 function show(id) { for (const k of ['setup', 'login', 'name1', 'menu', 'done', 'hud']) $(k).hidden = k !== id; $('stage').className = id === 'hud' ? 'play' : ''; }
-function menu() { mode = 'menu'; input.press = false; $('hello').textContent = player ? `${player.name}，選一個景象` : '選一個景象'; show('menu'); }
+function menu() { mode = 'menu'; input.press = false; $('hello').textContent = AIMTEST ? `瞄準與掃射測試${SIM ? '（滑鼠模擬）' : ''}` : player ? `${player.name}，選一個景象` : '選一個景象'; show('menu'); }
 function finish() {
   mode = 'done'; input.press = false;
   const d = scoring({ time, hit: hitT, spray: sprayT, swept: fires.filter(f => f.sw >= 2).length, pinFirst, aimFirst });
@@ -359,11 +366,25 @@ function finish() {
     db.rec.push({ id: player.id, round: db.round, at: Date.now(), scene: SCENES[cur].name, time: +time.toFixed(1), score: d.total, grade: d.grade, part: [d.time, d.aim, d.sweep, d.order] });
     save();
   }
+  if (AIMTEST) return testReport(d);
   $('dWho').textContent = `${player ? player.name : '訪客'}｜${SCENES[cur].name}`;
   $('score').textContent = d.total; $('grade').textContent = d.grade;
   rows($('detail'), [[`速度（${time.toFixed(1)} 秒）`, `${d.time}／40`], [`準度（${Math.round(100 * hitT / Math.max(sprayT, .001))}%）`, `${d.aim}／30`],
     [`掃射（${fires.filter(f => f.sw >= 2).length}／5 個火點）`, `${d.sweep}／20`], [`順序（${pinFirst && aimFirst ? '正確' : !pinFirst ? '沒拔插銷就壓' : '沒瞄準就壓'}）`, `${d.order}／10`]]);
   board($('board2')); show('done');
+}
+
+// 測試模式的結果：不存紀錄，分數扣掉拔插銷那 5 分，加上偵測診斷
+function testReport(d) {
+  const sw = fires.map(f => f.sw >> 1).join('、');
+  $('dWho').textContent = `瞄準與掃射測試｜${SCENES[cur].name}${SIM ? '（滑鼠模擬）' : ''}`;
+  $('score').textContent = d.total - 5; $('grade').textContent = '參考分數／95（不含拔插銷）';
+  rows($('detail'), [[`速度（${time.toFixed(1)} 秒）`, `${d.time}／40`], [`準度（${Math.round(100 * hitT / Math.max(sprayT, .001))}% 打在火源底部）`, `${d.aim}／30`],
+    [`掃射（${fires.filter(f => f.sw >= 2).length}／5 個火點）`, `${d.sweep}／20`], [`每個火點來回幾次`, sw], [`先瞄準再壓`, aimFirst ? '有　5／5' : '沒有　0／5'],
+    [`光點消失（含自己放開）`, `${diag.lost} 次`], [`光點突然跳很遠`, `${diag.jumps} 次`]]);
+  $('b2Title').textContent = '怎麼看這些數字';
+  rows($('board2'), [['光點消失次數遠多於放開次數', '鏡頭看不清光點：調暗燈光或螢幕'], ['突然跳很遠的次數多', '有東西被誤認成光點：重新校正'], ['準度低但人覺得有瞄準', '校正後鏡頭或螢幕有移動'], ['掃射次數少', '左右擺動幅度不夠，或速度太快']]);
+  show('done');
 }
 
 // ==================== 玩家與排行榜（只存在這台電腦的瀏覽器） ====================
@@ -450,6 +471,7 @@ function exportExcel() {
 }
 
 function swipe(id) {
+  if (AIMTEST) return;   // 測試模式不刷卡
   if (!['login', 'menu', 'done'].includes(mode)) return;   // 遊戲中或設定時誤刷不處理
   if (id.length < 4) { showCard(); $('loginMsg').textContent = '號碼至少要 4 碼，請再刷一次或重新輸入。'; return; }
   if (Object.hasOwn(db.names, id)) { player = { id, name: db.names[id] }; return menu(); }
@@ -508,10 +530,13 @@ function hud() {
   const left = fires.filter(f => !f.out).length, spray = input.press && input.pin;
   put('time', time.toFixed(1) + ' 秒');
   fires.forEach((f, i) => $('left').children[i].classList.toggle('out', f.out));
-  $('sPull').classList.toggle('on', input.pin); $('sAim').classList.toggle('on', aimed); $('sPress').classList.toggle('on', spray); $('sSweep').classList.toggle('on', sweeping);
+  $('sPull').hidden = AIMTEST; $('sPull').classList.toggle('on', input.pin); $('sAim').classList.toggle('on', aimed); $('sPress').classList.toggle('on', spray); $('sSweep').classList.toggle('on', sweeping);
   $('bPin').hidden = input.pin || !DEMO;
-  put('msg', !left ? '全部撲滅' : !DEMO && !input.press ? '拔插銷，對準火源底部，壓下握把' : !input.pin ? (input.press ? '還沒拔插銷，噴不出來' : '先拔插銷') : aimed ? (sweeping ? '很好，繼續掃' : spray ? '左右來回掃射' : '瞄準了，按住噴射')
+  put('msg', !left ? '全部撲滅' : !DEMO && !input.press ? (AIMTEST ? '對準火源底部，按下雷射' : '拔插銷，對準火源底部，壓下握把') : !input.pin ? (input.press ? '還沒拔插銷，噴不出來' : '先拔插銷') : aimed ? (sweeping ? '很好，繼續掃' : spray ? '左右來回掃射' : '瞄準了，按住噴射')
     : fires.some(f => !f.out && tooHigh(f)) ? '太高了，往下瞄準火源底部' : '瞄準火源底部');
+  if (AIMTEST) put('diag', `光點　${SIM ? '滑鼠模擬' : hit.found ? '看到' : '沒看到'}${SIM ? '' : `　訊號 ${Math.round(hit.peak)}／門檻 ${cam.thr[cur]}`}
+命中　${Math.round(100 * hitT / Math.max(sprayT, .001))}%　　消失 ${diag.lost} 次　　跳動 ${diag.jumps} 次
+來回　${fires.map(f => f.out ? '✓' : f.sw >> 1).join('　')}`);
 }
 
 // ==================== 畫面 ====================
@@ -544,7 +569,9 @@ function render() {
   for (const f of order) if (!f.out && f.p > 0) { // 滅火進度
     g.lineWidth = 8; g.lineCap = 'butt'; g.strokeStyle = 'rgba(7,9,11,.7)'; g.beginPath(); g.arc(f.x, f.y - 16 * f.s, 48 * f.s, 0, TAU); g.stroke();
     g.strokeStyle = '#fff'; g.beginPath(); g.arc(f.x, f.y - 16 * f.s, 48 * f.s, -TAU / 4, -TAU / 4 + TAU * f.p); g.stroke(); }
-  if (mode === 'play' && DEMO) { const { x, y } = input; // 準星（正式版看真的雷射光點）
+  if (mode === 'play' && AIMTEST && diag.trail.length > 1) { // 測試模式畫出最近的光點軌跡；用藍色，鏡頭不會當成雷射
+    g.strokeStyle = 'rgba(77,141,255,.85)'; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); for (const [x, y] of diag.trail) g.lineTo(x, y); g.stroke(); }
+  if (mode === 'play' && (DEMO || SIM)) { const { x, y } = input; // 準星（正式版看真的雷射光點）
     for (const [c, w] of [['rgba(7,9,11,.8)', 7], [aimed ? '#7dffb0' : '#fff', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.moveTo(x - 25, y); g.lineTo(x - 9, y); g.moveTo(x + 9, y); g.lineTo(x + 25, y); g.moveTo(x, y - 25); g.lineTo(x, y - 9); g.moveTo(x, y + 9); g.lineTo(x, y + 25); g.stroke(); } }
 }
 
@@ -555,6 +582,7 @@ function loop(now) {
   if (gap < 1000 / FPS - 4) return;
   last = now;
   if (!DEMO) laserTick(now);
+  if (AIMTEST && mode === 'play') { if (input.press) { diag.trail.push([input.x, input.y]); if (diag.trail.length > 45) diag.trail.shift(); } else diag.trail = []; }
   if (mode !== 'play') return;             // 選單和結果頁不重畫，完全不耗效能
   update(Math.min(gap / 1000, .1));
   render();
@@ -567,11 +595,10 @@ function loop(now) {
 function aim(e) { const r = cv.getBoundingClientRect(); input.x = (e.clientX - r.left) / r.width * W; input.y = (e.clientY - r.top) / r.height * H; }
 const pull = () => { if (DEMO && mode === 'play') { input.pin = true; hud(); } };
 const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
-if (DEMO) addEventListener('pointermove', aim);
-if (DEMO) cv.addEventListener('pointerdown', e => { aim(e); if (e.button === 0) input.press = true; });
-if (DEMO) addEventListener('pointerup', () => { input.press = false; });
-if (DEMO) addEventListener('pointercancel', () => { input.press = false; });
-if (DEMO) addEventListener('blur', () => { input.press = false; });
+const mouse = () => DEMO || SIM;
+addEventListener('pointermove', e => { if (mouse()) aim(e); });
+cv.addEventListener('pointerdown', e => { if (!mouse()) return; aim(e); if (e.button === 0) { input.press = true; if (SIM) input.pin = true; } });
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { if (mouse()) input.press = false; });
 // 刷卡機會像鍵盤一樣快速輸入號碼。用實體按鍵判斷，所以中文輸入法開著也能讀
 let buf = '', bufAt = 0, bufStart = 0, timer = 0;
 function typed(ch) {
@@ -591,25 +618,27 @@ function hotkey(k) {
   if (k === 'P') pull();
   else if (k === 'F') full();
   else if (k >= '1' && k <= '5' && (mode === 'menu' || mode === 'play')) start(k - 1);
+  else if (AIMTEST && k === 'M' && mode !== 'cal') { SIM = !SIM; input.press = false; if (mode === 'setup' && SIM) menu(); else if (mode === 'menu') menu(); }
+  else if (AIMTEST && k === 'R' && (mode === 'play' || mode === 'done')) start(cur);
 }
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (mode === 'name') { if (e.code === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); setName(); } return; }
-  if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (DEMO) input.press = true; return; }
+  if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (mouse()) { input.press = true; if (SIM) input.pin = true; } return; }
   if (e.repeat) return;
   const m = /^(?:Digit|Numpad|Key)([0-9A-Z])$/.exec(e.code) || /^([0-9A-Z])$/.exec((e.key || '').toUpperCase());
   if (m) return typed(m[1]);
   if (e.code === 'Enter' || e.code === 'NumpadEnter') {
     if (mode === 'login' ? buf : buf.length >= 4) { e.preventDefault(); submit(); }
-    else if (mode === 'done' && e.target.tagName !== 'BUTTON') { e.preventDefault(); login(); }
+    else if (mode === 'done' && e.target.tagName !== 'BUTTON') { e.preventDefault(); AIMTEST ? start(cur) : login(); }
   }
   else if (e.code === 'Backspace' && mode === 'login') { buf = buf.slice(0, -1); clearTimeout(timer); showCard(); }
   else if (e.code === 'Escape') { if (mode === 'login') login(); else if (mode !== 'setup' && mode !== 'cal') menu(); }
 });
-addEventListener('keyup', e => { if (e.code === 'Space') { if (mode === 'play') e.preventDefault(); if (DEMO) input.press = false; } });
+addEventListener('keyup', e => { if (e.code === 'Space') { if (mode === 'play') e.preventDefault(); if (mouse()) input.press = false; } });
 $('bPin').onclick = e => { pull(); e.currentTarget.blur(); };
 $('bMenu').onclick = $('bMenu2').onclick = menu;
-$('bNextP').onclick = $('bOut').onclick = e => { e.currentTarget.blur(); login(); };
+$('bNextP').onclick = $('bOut').onclick = e => { e.currentTarget.blur(); if (!AIMTEST) login(); else if (e.currentTarget.id === 'bOut') setup(); else start(cur); };
 $('bGo').onclick = e => { e.currentTarget.blur(); $('card').focus(); submit(); };
 for (const n of ['focus', 'blur']) addEventListener(n, () => { if (mode === 'login') showCard(); });
 $('bGuest').onclick = e => { e.currentTarget.blur(); player = null; menu(); };
@@ -780,6 +809,7 @@ function laserTick(now) {
   if (mode === 'cal') return calTick(now);
   $('spot').hidden = true;
   if (!cam.ready || !cam.H || (mode !== 'play' && mode !== 'setup')) return;
+  if (SIM && mode === 'play') return;
   if (mode === 'play' && now < cam.wait) return;   // 鏡頭有延遲，剛開始拍到的還是上一個畫面
   detect(mode === 'play' ? cam.thr[cur] : Math.max(...cam.thr));
   if (mode === 'setup') {
@@ -788,8 +818,13 @@ function laserTick(now) {
     return;
   }
   // 雷射和插銷、握把串聯：看到光點，就代表插銷已拔、握把正壓著
-  if (hit.found) { input.x = hit.u * W; input.y = hit.v * H; input.press = input.pin = true; cam.seen = now; }
-  else if (now - cam.seen > 150) { input.press = false; input.x = input.y = -999; }
+  if (hit.found) {
+    const x = hit.u * W, y = hit.v * H;
+    if (diag.was && Math.hypot(x - diag.x, y - diag.y) > 250) diag.jumps++;   // 一幀內跳超過 250（畫面寬 1280），多半是誤認
+    diag.was = true; diag.x = x; diag.y = y;
+    input.x = x; input.y = y; input.press = input.pin = true; cam.seen = now;
+  }
+  else if (now - cam.seen > 150) { if (input.press) diag.lost++; diag.was = false; input.press = false; input.x = input.y = -999; }
 }
 $('bFull').onclick = e => { e.currentTarget.blur(); full(); };
 $('bCam').onclick = () => startCam($('camSel').value);
@@ -797,9 +832,9 @@ $('camSel').onchange = e => startCam(e.target.value);
 $('laserColor').value = cam.color;
 $('laserColor').onchange = e => { cam.color = e.target.value; cam.H = null; try { localStorage.setItem('fx-laser-color', cam.color); } catch (x) {} drawSetup('換了雷射顏色，請重新校正。'); };
 $('bCal').onclick = e => { e.currentTarget.blur(); startCal(); };
-$('bReady').onclick = e => { e.currentTarget.blur(); login(); checkSize(); };
+$('bReady').onclick = e => { e.currentTarget.blur(); SIM = false; AIMTEST ? menu() : login(); checkSize(); };
 $('bSetup').onclick = e => { e.currentTarget.blur(); setup(); };
-$('bDemo').onclick = () => { location.hash = '#demo'; };
+$('bDemo').onclick = () => { if (AIMTEST) { SIM = true; menu(); } else location.hash = '#demo'; };
 
 // 選單縮圖
 SCENES.forEach((s, i) => {
@@ -811,6 +846,12 @@ SCENES.forEach((s, i) => {
 });
 g.drawImage(bg, 0, 0);
 $('demoTag').hidden = $('keysDemo').hidden = !DEMO; $('keysReal').hidden = $('bSetup').hidden = DEMO;
+if (AIMTEST) {
+  document.title = '瞄準掃射測試｜滅火器體驗'; $('demoTag').hidden = false; $('demoTag').textContent = '瞄準與掃射測試：不偵測拔插銷、不存紀錄';
+  $('bDemo').textContent = '沒有雷射，先用滑鼠模擬（M）'; $('bOut').textContent = '關主設定'; $('bNextP').textContent = '再測一次（Enter）'; $('bAgain').hidden = true;
+  $('keysReal').textContent = '對準火源底部，按下雷射，左右來回掃。R 重來、1～5 換景象、M 切換滑鼠模擬、Esc 回選單。';
+  $('diag').hidden = false;
+}
 if (DEMO) { document.title = 'DEMO 試玩｜滅火器體驗'; login(); } else setup();
 requestAnimationFrame(loop);
 </script>

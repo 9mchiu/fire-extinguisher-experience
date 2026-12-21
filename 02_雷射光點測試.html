@@ -6,7 +6,8 @@
 <title>滅火器體驗｜雷射光點測試</title>
 <style>
   :root { --bg: #14161a; --panel: #1e2127; --line: #2e333c; --text: #e8eaee; --dim: #a6adb8;
-    --ok: #2ecc71; --warn: #f5a623; --bad: #ff6b6f; --accent: #ff6b2c; }
+    --ok: #66e0ff; --warn: #e8e8ff; --bad: #b48cff; --accent: #4d8dff; }
+  /* 介面不用紅、橘、黃、綠：鏡頭拍到大螢幕上的這些顏色，會被當成雷射光點。顏色要通過 CLAUDE.md 的「介面配色」檢查 */
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text);
@@ -21,7 +22,7 @@
   button, select { background: #2b303a; color: var(--text); border: 1px solid #3a404b; border-radius: 6px; padding: 7px 12px; font: inherit; max-width: 100%; }
   button { cursor: pointer; }
   button:hover { background: #343a46; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #14161a; font-weight: 700; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 700; }
   button:disabled { opacity: .45; cursor: not-allowed; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
   .row input[type=range] { flex: 1; min-width: 120px; }
@@ -454,7 +455,7 @@ function draw() {
     line([[T.x0, T.y0], [T.x1, T.y0], [T.x1, T.y1], [T.x0, T.y1]].map(p => project(inv, p[0], p[1])), true);
     octx.setLineDash([]);
   }
-  if (hit.found) { octx.strokeStyle = '#ff3df0'; octx.lineWidth = 3; octx.beginPath(); octx.arc(hit.x * w, hit.y * h, 16, 0, 7); octx.stroke(); }
+  if (hit.found) { octx.strokeStyle = '#3df0ff'; octx.lineWidth = 3; octx.beginPath(); octx.arc(hit.x * w, hit.y * h, 16, 0, 7); octx.stroke(); }
 
   const st = $('state');
   if (!ready) { st.textContent = '尚未啟動'; st.className = 'state'; }

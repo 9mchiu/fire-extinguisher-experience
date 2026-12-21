@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>插銷感測設計｜滅火器體驗</title>
+<style>
+  :root { --bg: #14161a; --panel: #1e2127; --line: #2e333c; --text: #e8eaee; --dim: #a6adb8; --accent: #4d8dff; --soft: #8fc0ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.75 "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 21px; margin: 40px 0 10px; padding-top: 8px; }
+  h3 { font-size: 17px; margin: 22px 0 6px; }
+  p { margin: 8px 0; }
+  .dim { color: var(--dim); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 14px 0; }
+  .pick { border-color: var(--accent); }
+  .tag { display: inline-block; background: var(--accent); color: #0b1220; font-weight: 700; font-size: 13px; padding: 1px 8px; border-radius: 4px; margin-right: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 700; white-space: nowrap; }
+  tr.best td { background: rgba(77, 141, 255, .12); }
+  .wrap { overflow-x: auto; }
+  .wrap table { min-width: 640px; }
+  .wrap svg { min-width: 720px; }
+  svg { display: block; width: 100%; height: auto; margin: 8px 0; }
+  ol, ul { padding-left: 1.4em; margin: 6px 0; } li { margin: 4px 0; }
+  kbd { background: #2b303a; border: 1px solid #444; border-radius: 4px; padding: 0 6px; font: inherit; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .grid .card { margin: 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>插銷感測設計</h1>
+<p class="dim">給滅火器體驗的「拉」：怎麼知道插銷已經拔出來。價格是台灣電子材料行和網購的大約行情，下單前再確認。</p>
+
+<div class="card pick">
+  <p><span class="tag">結論</span><strong>在插銷孔原本的位置放一個微動開關</strong>，插銷插著時壓住開關，拔出來開關就彈起。開關接到零延遲 USB 編碼器，電腦把它當成遊戲手把按鈕，<strong>不用寫 Arduino 程式</strong>。</p>
+  <p>比收納座更簡單：玩家只要拔，不必再把插銷放到指定位置；下一位玩家前，畫面也能確認插銷有沒有插回去。</p>
+</div>
+
+<h2>1. 三種偵測位置</h2>
+<div class="wrap"><svg viewBox="0 0 960 330" role="img" aria-label="三種偵測位置的示意圖：A 在插銷孔偵測、B 在收納座偵測、C 不偵測，和雷射串聯">
+  <defs>
+    <g id="ext">
+      <rect x="-42" y="40" width="84" height="150" rx="28" fill="#3a4250"/>
+      <rect x="-14" y="10" width="28" height="34" rx="4" fill="#4a5262"/>
+      <path d="M-14 16 h-62 l-8 12 h70 z" fill="#5a6374"/>
+      <path d="M14 18 h48 l6 10 h-54 z" fill="#5a6374"/>
+    </g>
+  </defs>
+  <style>.t{fill:#e8eaee;font:700 19px sans-serif}.s{fill:#a6adb8;font:15px sans-serif}.b{fill:#4d8dff}.l{stroke:#8fc0ff;stroke-width:2.5;fill:none}</style>
+  <rect x="0" y="0" width="310" height="330" rx="12" fill="#1e2127" stroke="#4d8dff" stroke-width="2"/>
+  <text class="t" x="20" y="34">A　插銷孔（建議）</text>
+  <use href="#ext" x="150" y="62"/>
+  <rect x="134" y="66" width="32" height="14" rx="3" class="b"/>
+  <circle cx="150" cy="73" r="4" fill="#0b1220"/>
+  <path class="l" d="M166 73 h70"/><text class="s" x="200" y="66">微動開關</text>
+  <text class="s" x="20" y="306">拔出 → 開關彈起，立刻偵測</text>
+
+  <rect x="325" y="0" width="310" height="330" rx="12" fill="#1e2127" stroke="#2e333c"/>
+  <text class="t" x="345" y="34">B　收納座（原本的想法）</text>
+  <use href="#ext" x="460" y="62"/>
+  <rect x="502" y="150" width="34" height="56" rx="6" fill="#262b33" stroke="#4d8dff" stroke-width="2.5"/>
+  <rect x="512" y="140" width="14" height="40" rx="3" fill="#c8d0dc"/>
+  <path class="l" d="M536 178 h40"/><text class="s" x="540" y="232">磁簧或紅外線</text>
+  <text class="s" x="345" y="284">玩家要多一個「放進去」的動作</text>
+  <text class="s" x="345" y="306">沒放好就不算拔</text>
+
+  <rect x="650" y="0" width="310" height="330" rx="12" fill="#1e2127" stroke="#2e333c"/>
+  <text class="t" x="670" y="34">C　不偵測（目前）</text>
+  <use href="#ext" x="790" y="62"/>
+  <rect x="774" y="66" width="32" height="14" rx="3" fill="#6b7280"/>
+  <path class="l" d="M806 73 h40 v120 h40"/><circle cx="890" cy="193" r="9" fill="none" stroke="#8fc0ff" stroke-width="2.5"/>
+  <text class="s" x="850" y="225">雷射</text>
+  <text class="s" x="670" y="284">插銷開關和雷射串聯</text>
+  <text class="s" x="670" y="306">沒光點時分不出原因</text>
+</svg></div>
+
+<div class="wrap"><table>
+  <tr><th></th><th>A 插銷孔</th><th>B 收納座</th><th>C 不偵測（串聯）</th></tr>
+  <tr><td>畫面能提示「先拔插銷」</td><td>可以</td><td>可以，但要放好才算</td><td>不行</td></tr>
+  <tr><td>「先拔插銷」5 分</td><td>真的判斷</td><td>真的判斷</td><td>一定拿到</td></tr>
+  <tr><td>確認插銷有插回去</td><td>可以</td><td>可以（看收納座是否空了）</td><td>不行</td></tr>
+  <tr><td>符合真實操作</td><td>符合，拔了就丟</td><td>多一個真實滅火不會做的動作</td><td>符合</td></tr>
+  <tr><td>接線</td><td>開關在握把附近，線短</td><td>線要拉到瓶身</td><td>最少，不用接電腦</td></tr>
+</table></div>
+<p>想保留收納座也可以：收納座的好處是插銷不會掉到地上不見。做法是 A 照做，另外在瓶身放一個普通的夾子讓玩家順手掛上，<strong>夾子本身不偵測</strong>。</p>
+
+<h2>2. 感測器怎麼選</h2>
+<div class="wrap"><table>
+  <tr><th>感測器</th><th>原理</th><th>要供電</th><th>優點</th><th>缺點</th><th>參考價</th></tr>
+  <tr class="best"><td><strong>微動開關</strong>（附滾輪或長桿，例如 KW11 系列）</td><td>插銷壓住彈片</td><td>不用</td><td>最便宜、最耐用、手感明確、兩條線就好</td><td>要對準插銷的位置，安裝要固定好</td><td>NT$10～40</td></tr>
+  <tr class="best"><td><strong>磁簧門窗感應器</strong>（例如 MC-38，有線款）</td><td>磁鐵靠近時接通</td><td>不用</td><td>現成兩件式、有螺絲孔、不接觸不磨損；適合收納座</td><td>插銷要黏一顆小磁鐵；鐵製瓶身可能干擾，要測</td><td>NT$30～80</td></tr>
+  <tr><td>槽型光遮斷器（U 形紅外線）</td><td>插銷擋住光束</td><td>5V</td><td>不接觸、很準</td><td>要供電和電阻，或買模組；縫要對準插銷</td><td>NT$30～80</td></tr>
+  <tr><td>反射式紅外線（TCRT5000 模組）</td><td>看前方有沒有東西反光</td><td>5V</td><td>現成模組</td><td>受環境光和插銷顏色影響，要調旋鈕；活動現場最容易誤判</td><td>NT$30～60</td></tr>
+  <tr><td>金屬接點（插銷本身導電）</td><td>插銷碰到兩片金屬</td><td>不用</td><td>不用買零件</td><td>氧化、接觸不良，多人使用後最容易壞</td><td>幾乎免費</td></tr>
+</table></div>
+<p><strong>建議</strong>：A 方案用微動開關；如果做 B 收納座，用磁簧門窗感應器。兩者都只有兩條線、不用供電，接法完全一樣。紅外線要供電又怕環境光，不建議當第一選擇。</p>
+
+<h2>3. 怎麼把訊號傳給電腦</h2>
+<div class="grid">
+  <div class="card pick"><h3><span class="tag">建議</span>零延遲 USB 編碼器</h3>
+    <p>街機搖桿用的板子，附排線。開關兩條線插上去，電腦就當成遊戲手把按鈕。</p>
+    <ul><li>不用寫程式，不用驅動程式</li><li><code>01_設備測試.html</code> 已經能測，按「設定」就能學會插銷插著和拔出的狀態，正反接都可以</li><li>一塊板子可接插銷、握把，還有多的按鈕</li><li>約 NT$150～400（常和按鈕搖桿成套賣）</li></ul></div>
+  <div class="card"><h3>Arduino Pro Micro 或 Leonardo</h3>
+    <p>能假裝成 USB 鍵盤，拔插銷時送出 <kbd>P</kbd>。</p>
+    <ul><li>要寫約 20 行程式並燒錄</li><li>可以加去彈跳、LED 提示等功能</li><li>約 NT$200～400</li><li>Arduino Uno 不能當鍵盤，不要買錯</li></ul></div>
+  <div class="card"><h3>不接電腦（串聯）</h3>
+    <p>插銷開關、握把開關、雷射串在一起，用電池供電。</p>
+    <ul><li>零程式、零 USB</li><li>畫面分不出「沒拔插銷」還是「沒壓握把」</li><li>適合最早期的試做</li></ul></div>
+</div>
+<p class="dim">公司筆電可能限制 USB 裝置。編碼器在 Windows 是標準遊戲手把，通常不受影響；關卡 1 時先插上確認。</p>
+
+<h2>4. 接線圖（建議方案）</h2>
+<div class="wrap"><svg viewBox="0 0 960 400" role="img" aria-label="接線圖：插銷微動開關和握把微動開關接到零延遲編碼器，再用 USB 接筆電；雷射另外由電池和握把開關控制">
+  <style>.t{fill:#e8eaee;font:700 18px sans-serif}.s{fill:#a6adb8;font:15px sans-serif}.w{stroke:#8fc0ff;stroke-width:3;fill:none}.g{stroke:#6b7280;stroke-width:3;fill:none;stroke-dasharray:7 6}.box{fill:#1e2127;stroke:#2e333c;stroke-width:2}</style>
+  <rect class="box" x="10" y="30" width="220" height="110" rx="10"/>
+  <text class="t" x="28" y="62">插銷開關</text><text class="s" x="28" y="88">微動開關</text><text class="s" x="28" y="112">兩條線：訊號、GND</text>
+  <rect class="box" x="10" y="170" width="220" height="110" rx="10"/>
+  <text class="t" x="28" y="202">握把開關</text><text class="s" x="28" y="228">微動開關＋彈簧</text><text class="s" x="28" y="252">兩條線：訊號、GND</text>
+  <rect x="360" y="70" width="230" height="170" rx="10" fill="#1e2127" stroke="#4d8dff" stroke-width="2.5"/>
+  <text class="t" x="380" y="104">零延遲 USB 編碼器</text>
+  <text class="s" x="380" y="138">按鈕 1 ← 插銷</text><text class="s" x="380" y="164">按鈕 2 ← 握把</text><text class="s" x="380" y="190">GND ← 共用</text>
+  <path class="w" d="M230 85 H300 V132 H360"/><path class="w" d="M230 225 H300 V158 H360"/>
+  <rect class="box" x="720" y="95" width="230" height="120" rx="10"/>
+  <text class="t" x="740" y="130">筆電</text><text class="s" x="740" y="158">瀏覽器讀成遊戲手把</text><text class="s" x="740" y="182">04 正式版讀「拉」「壓」</text>
+  <path class="w" d="M590 155 H720"/><text class="s" x="620" y="145">USB 線</text>
+  <rect class="box" x="360" y="290" width="230" height="95" rx="10"/>
+  <text class="t" x="380" y="322">雷射（電池）</text><text class="s" x="380" y="350">只受握把開關控制</text><text class="s" x="380" y="372">握把開關選雙路款，或另加一顆</text>
+  <path class="g" d="M120 280 V337 H360"/><text class="s" x="140" y="328">握把同時點亮雷射</text>
+</svg></div>
+<ol>
+  <li>微動開關接 <strong>COM</strong> 和 <strong>NO</strong>（常開）或 <strong>NC</strong>（常閉）都可以；<code>01_設備測試.html</code> 的「設定」會記住哪個狀態代表插著。</li>
+  <li>插銷孔：把微動開關的彈片放在插銷穿過的路徑上，插銷插入時剛好壓下。用熱熔膠先試位置，確定後再用螺絲或束帶固定。</li>
+  <li>雷射仍然只受握把控制，所以「沒拔插銷就壓」時雷射會亮，但畫面會提示「還沒拔插銷，噴不出來」，不會滅火，這和 Demo 版的規則相同。</li>
+</ol>
+
+<h2>5. 收納座做法（如果選 B）</h2>
+<div class="wrap"><svg viewBox="0 0 960 240" role="img" aria-label="收納座示意圖：瓶身上固定一個套筒，內側貼磁簧感應器，插銷拉環上黏磁鐵">
+  <style>.t{fill:#e8eaee;font:700 18px sans-serif}.s{fill:#a6adb8;font:15px sans-serif}.w{stroke:#8fc0ff;stroke-width:3;fill:none}</style>
+  <rect x="30" y="20" width="150" height="210" rx="40" fill="#3a4250"/>
+  <rect x="180" y="70" width="70" height="110" rx="8" fill="#262b33" stroke="#4d8dff" stroke-width="3"/>
+  <rect x="184" y="110" width="14" height="44" rx="3" fill="#4d8dff"/>
+  <rect x="204" y="52" width="22" height="100" rx="4" fill="#c8d0dc"/>
+  <circle cx="215" cy="46" r="16" fill="none" stroke="#c8d0dc" stroke-width="5"/>
+  <rect x="207" y="120" width="16" height="22" rx="3" fill="#8fc0ff"/>
+  <path class="w" d="M190 154 V200 H330"/>
+  <text class="t" x="350" y="60">套筒固定在瓶身側面</text>
+  <text class="s" x="350" y="88">內側貼磁簧感應器（藍色），插銷下端黏一顆小磁鐵（淺藍）</text>
+  <text class="s" x="350" y="114">插銷放進去，磁鐵靠近感應器就接通</text>
+  <text class="t" x="350" y="160">注意</text>
+  <text class="s" x="350" y="188">瓶身是鐵的，會把磁力吸走：感應器和瓶身之間墊 1 公分以上的塑膠</text>
+  <text class="s" x="350" y="214">套筒口做成喇叭狀，玩家不用看就放得進去</text>
+</svg></div>
+
+<h2>6. 購物清單（建議方案）</h2>
+<div class="wrap"><table>
+  <tr><th>品項</th><th>數量</th><th>參考價</th><th>備註</th></tr>
+  <tr><td>零延遲 USB 編碼器（附排線）</td><td>1</td><td>NT$150～400</td><td>買成套的也可以，順便拿到按鈕測試</td></tr>
+  <tr><td>微動開關（附滾輪或長桿）</td><td>3</td><td>NT$30～120</td><td>插銷、握把各一，一個備用</td></tr>
+  <tr><td>彈簧</td><td>1～2</td><td>NT$20～50</td><td>握把要壓到一定力道才觸發</td></tr>
+  <tr><td>杜邦線、熱縮套管、束帶、熱熔膠</td><td>少量</td><td>NT$100 內</td><td>實驗室可能已經有</td></tr>
+  <tr><td>（B 方案才要）有線磁簧門窗感應器</td><td>1～2</td><td>NT$30～80</td><td>附磁鐵</td></tr>
+</table></div>
+<p>合計約 NT$300～700，不含滅火器本體和雷射。<strong>光點測試（關卡 2）通過後再買</strong>。</p>
+
+<h2>7. 程式要改的地方（還沒做）</h2>
+<ul>
+  <li>04 正式版目前假設雷射和插銷串聯，看到光點就當成已拔插銷。接上編碼器後，改成從遊戲手把讀「拉」和「壓」，寫進 <code>input.pin</code>、<code>input.press</code>，就能真的判斷「先拔插銷」那 5 分。</li>
+  <li>開始前如果偵測到插銷沒插回，畫面提示「請先插回插銷」。</li>
+  <li>在那之前，先用 <code>05_瞄準掃射測試.html</code> 測瞄準和掃射，完全不管插銷。</li>
+</ul>
+
+<h2>安全</h2>
+<ul>
+  <li>只能用<strong>已洩壓、清空</strong>或報廢的滅火器，改裝前請 EHS 或廠商確認。</li>
+  <li>開關和線路都是低電壓（USB 5V 或雷射電池），不要接市電。</li>
+  <li>雷射維持 Class 2，只照大螢幕。</li>
+</ul>
+</main>
+</body>
+</html>
